@@ -95,6 +95,16 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
 
   /* ---------------------------------------------------------- utilidades */
   var PST2={approved:'Aprovado',pending:'Aguardando aprovação',suspended:'Suspenso',rejected:'Recusado'};
+  // Documento completo (igual ao SpeakerConnect): frente e, para RG e RNE, o verso. PDF, CNH e passaporte valem só com a frente.
+  function docOk(p){ var single = /\.pdf$/i.test(p.document_path||'') || p.doc_type==='CNH' || p.doc_type==='Passaporte'; return !!(p.document_path && p.doc_type && (p.document_back_path || single)); }
+  function docBtns(p, attr){
+    if(!p.document_path) return '<small>sem documento</small>';
+    var h = '<span class="pill '+(docOk(p)?'ok':'warn')+'">'+esc(p.doc_type||'Tipo não informado')+'</span> ';
+    h += '<button class="btn ghost" '+attr+'="'+esc(p.document_path)+'">Frente</button>';
+    if(p.document_back_path) h += ' <button class="btn ghost" '+attr+'="'+esc(p.document_back_path)+'">Verso</button>';
+    if(!docOk(p)) h += '<small>Documento incompleto: falta '+(p.doc_type?'o verso':'o tipo e/ou o verso')+'</small>';
+    return h;
+  }
   function showPerfil(d){
     if(!d){ toast('Perfil não encontrado.', true); return; }
     function row(k,v){ return '<tr><td style="color:#566080;white-space:nowrap;padding:5px 12px 5px 0;vertical-align:top">'+k+'</td><td style="padding:5px 0">'+v+'</td></tr>'; }
@@ -109,14 +119,15 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       row('Sobre o trabalho', d.bio ? esc(d.bio) : '—')+
       row('Termo do prestador', d.terms_at ? 'Aceito em '+esc(when(d.terms_at)) : 'Não aceito')+
       row('Propostas', esc(d.proposals_total||0)+' enviadas, '+esc(d.proposals_accepted||0)+' aceitas')+
-      row('Documento', d.document_path ? '<button class="btn ghost" data-pdoc="'+esc(d.document_path)+'">Ver documento</button>' : 'Não enviado')+
+      row('Documento', d.document_path ? docBtns(d,'data-pdoc') : 'Não enviado')+
       '</table>'+(ph?'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">'+ph+'</div>':'');
     var ov = document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;background:rgba(18,26,58,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = '<div style="background:#fff;color:#121A3A;border-radius:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px">'+html+'<div style="margin-top:16px;text-align:right"><button class="btn" data-fechar="1">Fechar</button></div></div>';
     ov.addEventListener('click', function(e){ if(e.target===ov || (e.target.getAttribute && e.target.getAttribute('data-fechar'))) ov.remove(); });
-    var db = ov.querySelector('[data-pdoc]');
-    if(db) db.addEventListener('click', function(){ var w = window.open('', '_blank'); api.docUrl(db.getAttribute('data-pdoc')).then(function(u){ if(w) w.location = u; }).catch(function(e){ if(w) w.close(); toast(e.message||'Não foi possível abrir o documento.', true); }); });
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-pdoc]'), function(db){
+      db.addEventListener('click', function(){ var w = window.open('', '_blank'); api.docUrl(db.getAttribute('data-pdoc')).then(function(u){ if(w) w.location = u; }).catch(function(e){ if(w) w.close(); toast(e.message||'Não foi possível abrir o documento.', true); }); });
+    });
     document.body.appendChild(ov);
   }
   function esc(s){ var d=document.createElement('div'); d.textContent = s==null ? '' : String(s); return d.innerHTML; }
@@ -138,10 +149,10 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
   /* ---------------------------------------------------------- dados de demonstração */
   var demo = {
     pros:[
-      {user_id:'p1',name:'Rodrigo Pires',phone:'(27) 9 9911-2233',status:'pending',years_exp:6,categories:'Eletricista',accepted_terms:true,document_path:'documentos/p1/rg.jpg',created_at:'2026-10-02T09:10:00Z'},
-      {user_id:'p2',name:'Luciana Torres',phone:'(27) 9 9822-4411',status:'pending',years_exp:3,categories:'Montador',accepted_terms:true,document_path:'documentos/p2/rg.jpg',created_at:'2026-10-02T06:40:00Z'},
-      {user_id:'p3',name:'Edmilson Barros',phone:'(27) 9 9733-0099',status:'pending',years_exp:12,categories:'Encanador',accepted_terms:false,document_path:'documentos/p3/rg.jpg',created_at:'2026-10-01T18:05:00Z'},
-      {user_id:'p4',name:'Marcos Vinícius',phone:'(27) 9 9644-8800',status:'approved',years_exp:8,categories:'Montador',accepted_terms:true,document_path:'documentos/p4/rg.jpg',created_at:'2026-09-20T11:00:00Z'}
+      {user_id:'p1',name:'Rodrigo Pires',phone:'(27) 9 9911-2233',status:'pending',years_exp:6,categories:'Eletricista',accepted_terms:true,doc_type:'RG',document_path:'documentos/p1/rg.jpg',document_back_path:'documentos/p1/rg-verso.jpg',created_at:'2026-10-02T09:10:00Z'},
+      {user_id:'p2',name:'Luciana Torres',phone:'(27) 9 9822-4411',status:'pending',years_exp:3,categories:'Montador',accepted_terms:true,doc_type:'RG',document_path:'documentos/p2/rg.jpg',document_back_path:'documentos/p2/rg-verso.jpg',created_at:'2026-10-02T06:40:00Z'},
+      {user_id:'p3',name:'Edmilson Barros',phone:'(27) 9 9733-0099',status:'pending',years_exp:12,categories:'Encanador',accepted_terms:false,doc_type:'RG',document_path:'documentos/p3/rg.jpg',document_back_path:'documentos/p3/rg-verso.jpg',created_at:'2026-10-01T18:05:00Z'},
+      {user_id:'p4',name:'Marcos Vinícius',phone:'(27) 9 9644-8800',status:'approved',years_exp:8,categories:'Montador',accepted_terms:true,doc_type:'RG',document_path:'documentos/p4/rg.jpg',document_back_path:'documentos/p4/rg-verso.jpg',created_at:'2026-09-20T11:00:00Z'}
     ],
     reqs:[
       {id:'r1',title:'Montar guarda-roupa de 6 portas',status:'hired',created_at:'2026-10-02T10:02:00Z',categories:{name:'Montador'}},
@@ -438,15 +449,15 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
         }).join('') + '</tbody></table></div>' : empty('Nenhuma tentativa registrada','Quando alguém tentar passar contato antes do pagamento, aparece aqui.');
     } else if(state.tab==='cadastros'){
       var list = state.pros.slice().sort(function(a,b){ return (a.status==='pending'?0:1)-(b.status==='pending'?0:1); });
-      h = '<h2>Cadastros de profissionais</h2><p class="sub">Aprove só depois de conferir o documento. Sem o aceite do termo, o banco não deixa aprovar.</p>';
+      h = '<h2>Cadastros de profissionais</h2><p class="sub">Aprove só depois de conferir o documento completo (frente e, para RG ou RNE, o verso). Sem o aceite do termo, o banco não deixa aprovar; sem o documento completo, o botão fica desativado.</p>';
       h += list.length ? '<div class="tw"><table><thead><tr><th>Profissional</th><th>Categorias</th><th>Experiência</th><th>Termo</th><th>Documento</th><th>Enviado</th><th>Status</th><th>Ação</th></tr></thead><tbody>' +
         list.map(function(p){
           var pend = p.status==='pending';
           var av = p.avatar_path ? '<img src="'+esc(sb.storage.from('portfolio').getPublicUrl(p.avatar_path).data.publicUrl)+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;margin-right:10px;vertical-align:middle">' : '';
           return '<tr><td>'+av+'<span style="display:inline-block;vertical-align:middle"><b>'+esc(p.name)+'</b><small>'+esc(p.phone||'')+'</small><small><button class="btn ghost" data-perfil="'+esc(p.user_id)+'">Ver perfil</button></small></span></td><td>'+esc(p.categories||'')+(p.other_category?'<small><span class="pill warn">Pediu: '+esc(p.other_category)+'</span> <button class="btn ghost" data-adopt="'+esc(p.user_id)+'">Criar categoria</button></small>':'')+(p.serves_all?'<small><span class="pill ok">Atende todo o Brasil</span></small>':'')+(p.other_city?'<small><span class="pill warn">Região: '+esc(p.other_neighborhood)+' ('+esc(p.other_city)+')</span> <button class="btn ghost" data-adoptreg="'+esc(p.user_id)+'">Criar região</button></small>':'')+'</td><td class="num">'+esc(p.years_exp==null?'':p.years_exp+' anos')+'</td>' +
-            '<td>'+(p.accepted_terms?'<span class="pill ok">Aceito</span>':'<span class="pill err">Não aceito</span>')+'</td><td>'+(p.document_path?'<button class="btn ghost" data-doc="'+esc(p.document_path)+'">Ver documento</button>':'<small>sem documento</small>')+'</td><td class="num">'+esc(when(p.created_at))+'</td><td>'+pill(STATUS_PRO,p.status)+'</td>' +
+            '<td>'+(p.accepted_terms?'<span class="pill ok">Aceito</span>':'<span class="pill err">Não aceito</span>')+'</td><td>'+docBtns(p,'data-doc')+'</td><td class="num">'+esc(when(p.created_at))+'</td><td>'+pill(STATUS_PRO,p.status)+'</td>' +
             '<td><div class="acts">' +
-              (p.status!=='approved' ? '<button class="btn" data-pro="'+esc(p.user_id)+'" data-to="approved"'+(p.accepted_terms?'':' disabled title="O profissional ainda não aceitou o termo"')+'>Aprovar</button>' : '') +
+              (p.status!=='approved' ? '<button class="btn" data-pro="'+esc(p.user_id)+'" data-to="approved"'+(!p.accepted_terms?' disabled title="O profissional ainda não aceitou o termo"':!docOk(p)?' disabled title="Falta o documento completo (tipo, frente e, para RG ou RNE, o verso)"':'')+'>Aprovar</button>' : '') +
               (p.status==='pending' ? '<button class="btn ghost" data-pro="'+esc(p.user_id)+'" data-to="suspended">Recusar</button>' : '') +
               (p.status==='approved' ? '<button class="btn ghost" data-pro="'+esc(p.user_id)+'" data-to="suspended">Suspender</button>' : '') +
             '</div></td></tr>';

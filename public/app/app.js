@@ -26,6 +26,7 @@
   function friendly(err) {
     var m = String((err && (err.message || err.error_description)) || err || "");
     if (/^Por segurança/.test(m)) return m;
+    if (/^Envie o documento completo/.test(m)) return m;
     if (/captcha/i.test(m)) return "Não conseguimos confirmar que você não é um robô. Atualize a página e tente de novo (se usa bloqueador de anúncios, libere o resolvoja.app.br).";
     if (/invalid login/i.test(m)) return "E-mail ou senha incorretos.";
     if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem cadastro. Use a aba Entrar.";
@@ -210,7 +211,7 @@
       (signup
         ? '<p class="muted small" style="margin:6px 0 0">Mínimo de 8 caracteres.</p>' +
           '<label>Como você vai usar o app?</label><div class="chips"><label><input type="radio" name="role" value="client" checked> Quero contratar</label><label><input type="radio" name="role" value="pro"> Sou profissional</label></div>' +
-          '<p id="prohint" class="banner" hidden>Profissional: depois de criar a conta e entrar, você escolhe os <b>serviços</b>, os <b>bairros</b>, informa a <b>experiência</b> e envia uma <b>foto do RG ou CNH</b> na próxima tela. Deixe o documento à mão.</p>' +
+          '<p id="prohint" class="banner" hidden>Profissional: depois de criar a conta e entrar, você escolhe os <b>serviços</b>, os <b>bairros</b>, informa a <b>experiência</b> e envia o <b>documento (RG, CNH, RNE ou passaporte, frente e verso)</b> na próxima tela. Deixe o documento à mão.</p>' +
       '<label style="font-weight:500;display:flex;gap:8px;align-items:flex-start;margin-top:16px"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"><span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>'
         : "") +
       '<div id="cfts" style="margin-top:14px"></div><div id="err"></div><button class="full" id="go" type="submit">' + (signup ? "Criar conta" : "Entrar") + "</button></form>" + (signup ? "" : '<p class="center" style="margin:14px 0 0"><button type="button" class="ghost slim" id="forgot">Esqueci minha senha</button></p>') + (signup ? "" : passkeyLoginHtml()) + installBlock(),
@@ -334,7 +335,7 @@
       '<label style="margin-top:14px">Seu bairro não está na lista? (opcional)</label><div style="display:flex;gap:10px"><input id="ocity" maxlength="60" placeholder="Cidade" aria-label="Cidade" autocomplete="off"><input id="onei" maxlength="60" placeholder="Bairro" aria-label="Bairro" autocomplete="off"></div><p class="muted small" style="margin:6px 0 0">Se você atende em outro lugar, escreva aqui. Avisamos quando chegarmos lá.</p></div>' +
       '<label for="exp">Anos de experiência</label><input id="exp" type="number" inputmode="numeric" min="0" max="70">' +
       '<label for="bio">Fale um pouco sobre seu trabalho</label><textarea id="bio" maxlength="600" placeholder="Ex.: Eletricista há 8 anos. Instalação de chuveiro, tomadas, quadro de luz."></textarea>' +
-          '<label for="foto">Foto de perfil (opcional)</label><input id="foto" type="file" accept="image/*"><p class="muted small">Uma foto sua de rosto, para os clientes confiarem mais.</p><label for="doc">Documento com foto (RG ou CNH)</label><input id="doc" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><p class="muted small">Foto nítida ou PDF, até 5 MB. Só a equipe do Resolvo Já vê este arquivo, para confirmar quem você é. Ele não aparece para clientes.</p>' +
+          '<label for="foto">Foto de perfil (opcional)</label><input id="foto" type="file" accept="image/*"><p class="muted small">Uma foto sua de rosto, para os clientes confiarem mais.</p>' + docFields(pro) +
       '<label style="font-weight:500;display:flex;gap:8px;align-items:flex-start;margin-top:16px"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"><span>Li e aceito o <a href="/termo-prestador.html" target="_blank" rel="noopener">Termo do Prestador</a> e os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a>, inclusive a taxa de verificação de R$ 29,90 e a comissão de 10% sobre os serviços feitos pelo app.</span></label>' +
       '<div id="err"></div><button class="full" id="go" type="submit">Enviar para análise</button></form>', "Cadastro de profissional", "Nossa equipe confere seus dados antes de liberar os pedidos. Você só aparece para clientes depois de aprovado.");
     function allToggle() { var on = $("all").checked, bx = $("regbox"); bx.style.opacity = on ? ".4" : ""; bx.style.pointerEvents = on ? "none" : ""; Array.prototype.forEach.call(bx.querySelectorAll("input"), function (i) { i.disabled = on; }); }
@@ -355,20 +356,18 @@
       if (oc && (oc.length < 2 || on.length < 2)) return bad("Confira o nome da cidade e do bairro.");
       if (!all && !rs.length && !(oc && on)) return bad("Escolha pelo menos um bairro, escreva o seu ou marque \"Atendo todo o Brasil\".");
       if (exp !== null && (!(exp >= 0) || exp > 70)) return bad("Confira os anos de experiência.");
-      var df = $("doc").files[0], needDoc = !pro || !pro.document_path;
-      if (needDoc && !df) return bad("Envie a foto do seu RG ou CNH para a equipe conferir.");
-      var dErr = df ? docCheck(df) : "";
+      var dErr = docValidate(pro);
       if (dErr) return bad(dErr);
       if (!$("ok").checked) return bad("Marque a aceitação dos Termos para continuar.");
       $("go").disabled = true;
       try {
-        var path = df ? await uploadDoc(df) : null;
+        var dp = await docPatch();
         if (!pro) {
-          var a = await sb.from("pro_profiles").insert({ user_id: user.id, bio: bio || null, years_exp: exp, status: "pending", document_path: path, other_category: outra || null, other_city: oc || null, other_neighborhood: on || null, serves_all: all });
+          var a = await sb.from("pro_profiles").insert(Object.assign({ user_id: user.id, bio: bio || null, years_exp: exp, status: "pending", other_category: outra || null, other_city: oc || null, other_neighborhood: on || null, serves_all: all }, dp));
           if (a.error) { logBlocked(a.error, "perfil", bio); throw a.error; }
         } else {
           var up = { other_category: outra || null, other_city: oc || null, other_neighborhood: on || null, serves_all: all };
-          if (path) up.document_path = path;
+          Object.assign(up, dp);
           var a2 = await sb.from("pro_profiles").update(up).eq("user_id", user.id);
           if (a2.error) throw a2.error;
         }
@@ -392,18 +391,46 @@
     };
   }
 
-  // ---------- documento do profissional ----------
+  // ---------- documento do profissional (tipo, frente e verso, como no SpeakerConnect) ----------
+  // Documento completo: frente e verso. Só a frente basta para PDF (CNH digital), CNH ou passaporte.
+  function docSingle(d) { return !!d && (/\.pdf$/i.test(d.document_path || "") || d.doc_type === "Passaporte" || d.doc_type === "CNH"); }
+  function docOk(d) { return !!(d && d.document_path && d.doc_type && (d.document_back_path || docSingle(d))); }
+  function docFields(d) {
+    d = d || {};
+    var types = ["RG", "CNH", "RNE", "Passaporte"], acc = "image/jpeg,image/png,image/webp,application/pdf";
+    return '<label for="dt">Tipo de documento</label><select id="dt">' + types.map(function (t) { return "<option" + (d.doc_type === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select>" +
+      '<label for="doc">Frente do documento (ou PDF da CNH digital)' + (d.document_path ? " · já enviada, envie outra só se quiser trocar" : "") + '</label><input id="doc" type="file" accept="' + acc + '">' +
+      '<label for="docb">Verso (só para RG e RNE)' + (d.document_back_path ? " · já enviado, envie outro só se quiser trocar" : "") + '</label><input id="docb" type="file" accept="' + acc + '">' +
+      '<p class="muted small">Foto nítida do documento inteiro, com todos os números legíveis, ou PDF, até 5 MB. Só a equipe do Resolvo Já vê estes arquivos, para confirmar quem você é. Eles não aparecem para clientes.</p>';
+  }
   function docCheck(f) {
+    var pdf = f.type === "application/pdf";
     if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)) return "Envie uma foto (JPG, PNG) ou um PDF.";
-    if (f.size > 5 * 1024 * 1024) return "O arquivo passa de 5 MB. Tire a foto de novo com menos qualidade ou envie um PDF menor.";
+    if (pdf && f.size > 5 * 1024 * 1024) return "O PDF passa de 5 MB. Envie um PDF menor ou tire uma foto do documento.";
+    if (!pdf && f.size > 15 * 1024 * 1024) return "A imagem é muito grande. Tire a foto de novo com menos qualidade.";
     return "";
   }
-  async function uploadDoc(f) {
-    var ext = f.type === "application/pdf" ? "pdf" : f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg";
-    var path = user.id + "/documento-" + Date.now() + "." + ext;
-    var r = await sb.storage.from("documentos").upload(path, f, { contentType: f.type, upsert: false });
+  // d = cadastro atual do profissional (ou null). Devolve o texto do erro, ou "" se está tudo certo.
+  function docValidate(d) {
+    var type = $("dt").value, ff = $("doc").files[0], bf = $("docb").files[0];
+    if (!ff && !(d && d.document_path)) return "Envie a foto da frente do seu documento para a equipe conferir.";
+    var pdf = ff ? ff.type === "application/pdf" : /\.pdf$/i.test((d && d.document_path) || "");
+    if (!(pdf || type === "CNH" || type === "Passaporte") && !bf && !(d && d.document_back_path)) return "Envie também a foto do verso do " + type + ".";
+    return (ff ? docCheck(ff) : "") || (bf ? docCheck(bf) : "");
+  }
+  async function uploadDoc(f, side) {
+    var pdf = f.type === "application/pdf", blob = pdf ? f : await shrink(f, 1800);
+    var path = user.id + "/documento-" + (side === "back" ? "verso-" : "frente-") + Date.now() + (pdf ? ".pdf" : ".jpg");
+    var r = await sb.storage.from("documentos").upload(path, blob, { contentType: pdf ? "application/pdf" : "image/jpeg", upsert: false });
     if (r.error) throw r.error;
     return path;
+  }
+  // Sobe os arquivos escolhidos e devolve os campos para gravar em pro_profiles.
+  async function docPatch() {
+    var ff = $("doc").files[0], bf = $("docb").files[0], p = { doc_type: $("dt").value };
+    if (ff) p.document_path = await uploadDoc(ff, "front");
+    if (bf) p.document_back_path = await uploadDoc(bf, "back");
+    return p;
   }
 
   // ---------- dados do usuário ----------
@@ -952,17 +979,16 @@
   }
   async function proHome() {
     var banner = "";
-    if (pro.status === "pending" && !pro.document_path) {
-      return shell('<div class="banner">Falta um passo: envie a foto do seu RG ou CNH para a equipe conferir. Sem o documento, seu cadastro não pode ser aprovado.</div>' +
-        '<form class="card" id="df"><label for="doc" style="margin-top:0">Documento com foto (RG ou CNH)</label><input id="doc" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><p class="muted small">Foto nítida ou PDF, até 5 MB. Só a equipe vê este arquivo.</p><div id="derr"></div><button class="full" id="dgo" type="submit">Enviar documento</button></form>', "home", proHead("Início")),
+    if (pro.status === "pending" && !docOk(pro)) {
+      return shell('<div class="banner">' + (pro.document_path ? "Falta completar o documento: confira o tipo e envie a foto que falta (o verso, no caso de RG ou RNE)." : "Falta um passo: envie o seu documento (frente e verso) para a equipe conferir.") + " Sem o documento completo, seu cadastro não pode ser aprovado.</div>" +
+        '<form class="card" id="df">' + docFields(pro) + '<div id="derr"></div><button class="full" id="dgo" type="submit">Enviar documento</button></form>', "home", proHead("Início")),
         ($("df").onsubmit = async function (ev) {
           ev.preventDefault();
-          var f = $("doc").files[0], m = !f ? "Escolha o arquivo do documento." : docCheck(f);
+          var m = docValidate(pro);
           if (m) { $("derr").innerHTML = '<div class="banner err" role="alert">' + e(m) + "</div>"; return; }
           $("dgo").disabled = true;
           try {
-            var path = await uploadDoc(f);
-            var u = await sb.from("pro_profiles").update({ document_path: path }).eq("user_id", user.id);
+            var u = await sb.from("pro_profiles").update(await docPatch()).eq("user_id", user.id);
             if (u.error) throw u.error;
             toast("Documento enviado. Obrigado!"); await loadMe(true); route();
           } catch (x) { $("dgo").disabled = false; $("derr").innerHTML = '<div class="banner err" role="alert">' + e(friendly(x)) + "</div>"; }

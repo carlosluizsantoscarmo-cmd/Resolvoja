@@ -583,16 +583,87 @@
       } catch (x) { $("avmsg").innerHTML = ""; toast(friendly(x)); }
     };
   }
+  // ---------- perfil público do profissional (modelo do SpeakerConnect) ----------
+  var PPD = null;
+  function ppScore(d) {
+    var items = [
+      [!!(profile && profile.avatar_path), 15, "foto de perfil"], [(d.headline || "").length >= 10, 10, "um título"], [(d.bio || "").length >= 80, 20, "a apresentação (mín. 80 letras)"],
+      [d.nc > 0 || !!d.other_category, 10, "o que você faz"], [!!d.serves_all || d.nr > 0 || !!d.other_city, 10, "onde você atende"], [d.years_exp != null, 5, "anos de experiência"],
+      [d.nph > 0, 15, "fotos de trabalhos"], [docOk(d), 15, "documento (frente e verso)"]
+    ];
+    var pts = 0; items.forEach(function (x) { if (x[0]) pts += x[1]; });
+    return { pct: pts, tips: items.filter(function (x) { return !x[0]; }).map(function (x) { return x[2]; }) };
+  }
+  async function proProfileCardHtml() {
+    var cl = await loadCats();
+    var rg = await sb.from("regions").select("id,city,name").eq("active", true).order("city").order("name");
+    cats = cl || []; regions = rg.data || [];
+    var rs = await Promise.all([
+      sb.from("pro_categories").select("category_id").eq("user_id", user.id),
+      sb.from("pro_regions").select("region_id").eq("user_id", user.id),
+      sb.from("pro_photos").select("id", { count: "exact", head: true }).eq("user_id", user.id)
+    ]);
+    var myC = (rs[0].data || []).map(function (x) { return x.category_id; }), myR = (rs[1].data || []).map(function (x) { return x.region_id; });
+    PPD = Object.assign({}, pro, { nc: myC.length, nr: myR.length, nph: rs[2].count || 0 });
+    var sc = ppScore(PPD);
+    var st = pro.status === "approved" ? ["Publicado", "ok"] : pro.status === "suspended" ? ["Suspenso", "err"] : ["Em análise", "warn"];
+    return '<h2>Meu perfil público</h2><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Perfil ' + sc.pct + '% completo</h3><span class="pill ' + st[1] + '">' + st[0] + "</span></div>" +
+      '<div style="height:10px;border-radius:99px;background:#E4E3F1;margin:10px 0 8px;overflow:hidden"><div style="height:100%;width:' + sc.pct + "%;background:" + (sc.pct === 100 ? "#15803D" : "#F5B841") + ';border-radius:99px"></div></div>' +
+      (sc.tips.length ? '<p class="muted small" style="margin:0">Para fechar mais serviços, complete: ' + e(sc.tips.join(", ").replace(/, ([^,]*)$/, " e $1")) + ".</p>" : '<p class="muted small" style="margin:0">Ótimo! Perfis completos chamam mais a atenção dos clientes.</p>') + "</div>" +
+      '<form class="card" id="ppf" novalidate>' +
+      '<label for="pphl" style="margin-top:0">Título <span class="muted small">(uma frase sobre o que você entrega)</span></label><input id="pphl" maxlength="120" value="' + e(pro.headline || "") + '" placeholder="Ex.: Eletricista residencial, atendimento rápido e orçamento claro">' +
+      '<label for="ppbio">Apresentação</label><textarea id="ppbio" maxlength="600" style="min-height:130px" placeholder="Sua experiência, o que você faz e como trabalha.">' + e(pro.bio || "") + '</textarea><p class="muted small" id="ppbc" style="margin:4px 0 0"></p>' +
+      '<label for="ppexp">Anos de experiência</label><input id="ppexp" type="number" inputmode="numeric" min="0" max="70" value="' + (pro.years_exp != null ? pro.years_exp : "") + '">' +
+      '<label>O que você faz</label><div style="max-height:40vh;overflow:auto;padding-right:4px">' + catGroups(cats).map(function (g) { return '<div class="muted small" style="margin:10px 0 4px;font-weight:700">' + e(g.name) + '</div><div class="chips">' + g.items.map(function (x) { return '<label><input type="checkbox" name="ppcat" value="' + x.id + '"' + (myC.indexOf(x.id) > -1 ? " checked" : "") + "> " + e(x.name) + "</label>"; }).join("") + "</div>"; }).join("") + "</div>" +
+      '<label>Onde você atende</label><label style="font-weight:700;display:flex;gap:8px;align-items:center;margin:6px 0 10px"><input id="ppall" type="checkbox" style="width:auto"' + (pro.serves_all ? " checked" : "") + '><span>Atendo todo o Brasil</span></label><div id="pprbox"><div class="chips">' + regions.map(function (x) { return '<label><input type="checkbox" name="ppreg" value="' + x.id + '"' + (myR.indexOf(x.id) > -1 ? " checked" : "") + "> " + e(x.name) + " (" + e(x.city) + ")</label>"; }).join("") + "</div></div>" +
+      '<p class="muted small" style="margin:12px 0 0">Para sua segurança e a do cliente, o perfil não mostra telefone, e-mail, redes sociais nem links. Os contatos são liberados depois do pagamento.</p>' +
+      '<div id="ppmsg" role="alert"></div><button class="full" id="ppsave" type="submit">Salvar perfil</button></form>';
+  }
+  function proProfileBind() {
+    var f = $("ppf"); if (!f) return;
+    function cnt() { var n = $("ppbio").value.length; $("ppbc").textContent = n < 80 ? "Faltam " + (80 - n) + " letras para o mínimo recomendado." : n + " letras."; }
+    $("ppbio").oninput = cnt; cnt();
+    function tg() { var on = $("ppall").checked, bx = $("pprbox"); bx.style.opacity = on ? ".4" : ""; bx.style.pointerEvents = on ? "none" : ""; Array.prototype.forEach.call(bx.querySelectorAll("input"), function (i) { i.disabled = on; }); }
+    $("ppall").onchange = tg; tg();
+    f.onsubmit = async function (ev) {
+      ev.preventDefault();
+      var msg = $("ppmsg"), btn = $("ppsave");
+      function bad(m) { msg.innerHTML = '<div class="banner err" role="alert">' + e(m) + "</div>"; }
+      msg.innerHTML = "";
+      var cs = Array.prototype.map.call(document.querySelectorAll('input[name="ppcat"]:checked'), function (i) { return Number(i.value); });
+      var all = $("ppall").checked;
+      var rs = all ? [] : Array.prototype.map.call(document.querySelectorAll('input[name="ppreg"]:checked'), function (i) { return Number(i.value); });
+      var exp = $("ppexp").value === "" ? null : Number($("ppexp").value), hl = $("pphl").value.replace(/\s+/g, " ").trim(), bio = $("ppbio").value.trim();
+      if (!cs.length && !pro.other_category) return bad("Escolha pelo menos um serviço.");
+      if (!all && !rs.length && !(pro.other_city && pro.other_neighborhood)) return bad("Escolha pelo menos um bairro ou marque \"Atendo todo o Brasil\".");
+      if (exp !== null && (!(exp >= 0) || exp > 70)) return bad("Confira os anos de experiência.");
+      btn.disabled = true;
+      try {
+        var u = await sb.from("pro_profiles").update({ headline: hl || null, bio: bio || null, years_exp: exp, serves_all: all }).eq("user_id", user.id);
+        if (u.error) { logBlocked(u.error, "perfil", [hl, bio].join("\n")); throw u.error; }
+        var d1 = cs.length ? await sb.from("pro_categories").delete().eq("user_id", user.id).not("category_id", "in", "(" + cs.join(",") + ")") : await sb.from("pro_categories").delete().eq("user_id", user.id);
+        if (d1.error) throw d1.error;
+        if (cs.length) { var i1 = await sb.from("pro_categories").upsert(cs.map(function (id) { return { user_id: user.id, category_id: id }; })); if (i1.error) throw i1.error; }
+        var d2 = rs.length ? await sb.from("pro_regions").delete().eq("user_id", user.id).not("region_id", "in", "(" + rs.join(",") + ")") : await sb.from("pro_regions").delete().eq("user_id", user.id);
+        if (d2.error) throw d2.error;
+        if (rs.length) { var i2 = await sb.from("pro_regions").upsert(rs.map(function (id) { return { user_id: user.id, region_id: id }; })); if (i2.error) throw i2.error; }
+        pro.headline = hl || null; pro.bio = bio || null; pro.years_exp = exp; pro.serves_all = all;
+        toast("Perfil salvo."); screenPerfil();
+      } catch (x) { btn.disabled = false; bad(friendly(x)); }
+    };
+  }
+
   async function screenPerfil() {
     var isPro = profile.role === "pro";
     var mpHtml = isPro && pro && pro.status === "approved" ? await mpConnectHtml() : "";
     var pfHtml = isPro ? await portfolioHtml() : "";
+    var ppHtml = isPro && pro ? await proProfileCardHtml() : "";
     shell('<div class="card"><div class="row" style="justify-content:flex-start;gap:14px">' + avatar(profile.name, 0, profile.avatar_path) + '<div><b>' + e(profile.name) + '</b><br><span class="muted small">' + e(user.email || "") + "<br>" + e(profile.phone || "") + "</span></div></div>" + ('<label class="btn slim" style="margin-top:12px;display:inline-block;cursor:pointer">' + (profile.avatar_path ? "Trocar foto de perfil" : "Adicionar foto de perfil") + '<input id="avfile" type="file" accept="image/*" hidden></label><div id="avmsg"></div>') +
       '<p style="margin:12px 0 0">' + (isPro ? "Profissional " + (pro && pro.status === "approved" ? '<span class="pill ok">aprovado</span>' : pro && pro.status === "suspended" ? '<span class="pill err">suspenso</span>' : '<span class="pill warn">em análise</span>') : "Cliente") + "</p></div>" +
-      mpHtml + pfHtml + supportCard() + passkeyCardHtml() + installBlock() +
+      ppHtml + mpHtml + pfHtml + supportCard() + passkeyCardHtml() + installBlock() +
       '<p class="small center muted" style="margin-top:18px"><a href="/termos.html" target="_blank" rel="noopener">Termos</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>' +
       '<button class="danger full" id="out" type="button">Sair da conta</button>', "perfil", topbar("Perfil"));
-    $("out").onclick = signOut; bindInstall(); mpConnectBind(); passkeyCardBind(); avatarBind(); if (isPro) { portfolioBind(); }
+    $("out").onclick = signOut; bindInstall(); mpConnectBind(); passkeyCardBind(); avatarBind(); if (isPro) { portfolioBind(); if (pro) proProfileBind(); }
   }
 
   // ---------- chat ----------
@@ -762,7 +833,7 @@
     var pr = await sb.from("proposals").select("*").eq("request_id", id).order("amount_cents");
     var props = pr.data || [], names = {}, phs = {};
     if (props.length) {
-      var pp = await sb.from("pro_public").select("id,name,bio,years_exp,rating_avg,rating_count,avatar_path").in("id", props.map(function (x) { return x.pro_id; }));
+      var pp = await sb.from("pro_public").select("id,name,headline,bio,years_exp,rating_avg,rating_count,avatar_path").in("id", props.map(function (x) { return x.pro_id; }));
       (pp.data || []).forEach(function (x) { names[x.id] = x; });
       var pf = await sb.from("pro_photos").select("user_id,path").in("user_id", props.map(function (x) { return x.pro_id; })).order("created_at", { ascending: false });
       (pf.data || []).forEach(function (x) { (phs[x.user_id] = phs[x.user_id] || []).push(x.path); });
@@ -788,7 +859,7 @@
         return '<div class="card prop"><div class="who">' + avatar(n.name || "P", i, n.avatar_path) + '<div class="t"><b>' + e(n.name || "Profissional") + '</b><span class="muted small">' + (n.rating_count ? '<span class="star">' + icon("star", 14) + "</span> " + Number(n.rating_avg).toFixed(1) + " (" + n.rating_count + ") · " : "Novo no Resolvo Já · ") + (n.years_exp != null ? n.years_exp + " anos de experiência" : "") + '</span></div><span class="price">' + brl(p.amount_cents) + "</span></div>" +
           '<p style="margin:10px 0 0">' + pill(PSTATUS, p.status) + "</p>" +
           (p.eta_text ? '<p style="margin:8px 0 0"><b>Prazo:</b> ' + e(p.eta_text) + "</p>" : "") + (p.message ? '<p style="margin:6px 0 0;white-space:pre-wrap">' + e(p.message) + "</p>" : "") +
-          (n.bio ? '<p class="muted small" style="margin:6px 0 0">' + e(n.bio) + "</p>" : "") + photoStrip(phs[p.pro_id]) +
+          (n.headline ? '<p style="margin:6px 0 0"><b>' + e(n.headline) + "</b></p>" : "") + (n.bio ? '<p class="muted small" style="margin:6px 0 0">' + e(n.bio) + "</p>" : "") + photoStrip(phs[p.pro_id]) +
           (q.status === "open" && p.status === "sent" ? '<button class="full" data-acc="' + p.id + '" type="button">Aceitar esta proposta</button>' : "") + "</div>";
       }).join("") : '<div class="empty">Ainda não chegaram propostas. Avisaremos quando chegar a primeira — volte aqui em alguns minutos.</div>';
     }

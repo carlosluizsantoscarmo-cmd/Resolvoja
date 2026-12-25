@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F3BD1">
+<meta name="robots" content="noindex">
+<title>Perfil do profissional | Resolvo Já</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/servicos/servicos.css">
+<link rel="stylesheet" href="/vitrine.css">
+</head>
+<body>
+<header class="hero"><div class="wrap nav"><a class="logo" href="/">Resolvo<b>Já</b></a><span class="sp"></span><a class="l" href="/servicos/">Serviços</a><a class="btn sun slim" href="/app/">Entrar</a></div>
+<div class="wrap intro" style="padding-bottom:40px">
+ <nav class="crumbs" aria-label="Você está em"><a href="/">Início</a> › <a href="/#vitrine">Profissionais</a> › <span id="bc">Perfil</span></nav>
+ <div id="topo"><p class="lead">Carregando perfil…</p></div>
+</div>
+</header>
+<main>
+<section><div class="wrap" id="corpo" hidden>
+ <div class="pbody">
+  <div>
+   <section id="s-sobre" hidden><h2>Sobre</h2><p class="txt" id="bio"></p></section>
+   <section id="s-serv" hidden><h2>O que faz</h2><div class="places" id="cats"></div></section>
+   <section id="s-onde" hidden><h2>Onde atende</h2><div class="places" id="onde"></div></section>
+   <section id="s-fotos" hidden><h2>Trabalhos realizados</h2><div class="gal" id="gal"></div></section>
+  </div>
+  <aside class="box pcta" id="cta"></aside>
+ </div>
+</div></section>
+<section id="nao" hidden><div class="wrap"><div class="box"><h3>Perfil não encontrado</h3><p style="margin:8px 0 16px;color:var(--muted)">Este profissional não está disponível agora. Veja os outros profissionais do Resolvo Já.</p><a class="btn" href="/#vitrine">Ver profissionais</a></div></div></section>
+</main>
+<footer><div class="wrap"><span><b>Resolvo Já</b> · Conectando quem precisa com quem sabe fazer.</span><span><a href="/servicos/">Serviços por cidade</a> · <a href="/termos">Termos e reembolso</a> · <a href="/privacidade">Política de Privacidade</a></span></div></footer>
+<script src="/app/app-config.js"></script>
+<script src="/vitrine.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), id = q.get("id") || "", cat = q.get("c") || "";
+  var V = window.RJV, $ = function (i) { return document.getElementById(i); };
+  function nao() { $("topo").innerHTML = ""; $("bc").textContent = "Não encontrado"; $("nao").hidden = false; }
+  if (!V || !window.RJ_APP || !/^[0-9a-f-]{36}$/i.test(id)) return nao();
+  V.call("public_pro", { p_id: id }).then(function (x) {
+    if (!x || !x.id) return nao();
+    var nome = x.display_name || "Profissional";
+    document.title = nome + " | Resolvo Já";
+    $("bc").textContent = nome;
+    var src = V.img(x.avatar_path);
+    var foto = src ? '<img class="foto" src="' + V.esc(src) + '" alt="Foto de ' + V.esc(nome) + '">' : '<div class="mono" style="background:' + V.cores[0] + '" aria-hidden="true">' + V.ini(nome) + "</div>";
+    var meta = [];
+    meta.push(x.rating_count > 0 ? "★ " + Number(x.rating_avg).toFixed(1).replace(".", ",") + " (" + x.rating_count + " avaliações)" : "Novo no Resolvo Já");
+    if (x.years_exp) meta.push(x.years_exp + (x.years_exp === 1 ? " ano" : " anos") + " de experiência");
+    meta.push("Aprovado pela equipe");
+    $("topo").innerHTML = '<div class="perfil">' + foto + "<div><h1>" + V.esc(nome) + "</h1>" + (x.headline ? '<p class="hl">' + V.esc(x.headline) + "</p>" : "") +
+      '<div class="meta">' + meta.map(function (m) { return "<span>" + V.esc(m) + "</span>"; }).join("") + "</div></div></div>";
+    if (x.bio) { $("bio").textContent = x.bio; $("s-sobre").hidden = false; }
+    var cs = x.categories || [];
+    if (cs.length) { $("cats").innerHTML = cs.map(function (c) { return '<a class="place" style="text-decoration:none" href="' + V.esc(V.askUrl(x, c)) + '">' + V.esc(c) + "</a>"; }).join(""); $("s-serv").hidden = false; }
+    var ar = x.serves_all ? ["Todo o Brasil"] : (x.areas || []);
+    if (ar.length) { $("onde").innerHTML = ar.map(function (a) { return '<span class="place">' + V.esc(a) + "</span>"; }).join("") + (!x.serves_all && ar.length >= 16 ? '<span class="place">e outros bairros</span>' : ""); $("s-onde").hidden = false; }
+    var ph = x.photos || [];
+    if (ph.length) { $("gal").innerHTML = ph.map(function (p) { var u = V.esc(V.img(p)); return '<a href="' + u + '" target="_blank" rel="noopener"><img src="' + u + '" alt="Trabalho realizado por ' + V.esc(nome) + '" loading="lazy"></a>'; }).join(""); $("s-fotos").hidden = false; }
+    $("cta").innerHTML = "<h3>Pedir orçamento</h3><p style=\"color:var(--muted)\">Descreva o serviço e " + V.esc(nome.split(" ")[0]) + " envia uma proposta com preço, prazo e horário.</p>" +
+      '<a class="btn sun full" href="' + V.esc(V.askUrl(x, cat)) + '">Pedir orçamento a ' + V.esc(nome.split(" ")[0]) + "</a>" +
+      '<p class="fine2">Criar conta e receber propostas é grátis. Você só paga quando escolhe uma proposta, pelo app. Por segurança, telefone e redes sociais só são liberados depois do pagamento.</p>';
+    $("corpo").hidden = false;
+  }).catch(nao);
+})();
+</script>
+</body>
+</html>

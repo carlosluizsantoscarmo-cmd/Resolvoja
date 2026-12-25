@@ -16,14 +16,9 @@
       });
       if (!l.length) { var v = document.getElementById("vazio"); if (v) v.hidden = false; return; }
       document.getElementById("vitrine-n").textContent = (l.length === 1 ? "1 profissional aprovado" : l.length + " profissionais aprovados") + " pela nossa equipe para este serviço.";
-      document.getElementById("vitrine-list").innerHTML = l.slice(0, 12).map(function (x, i) {
-        var ini = esc((x.display_name || "?").replace(/[^A-Za-zÀ-ú ]/g, "").split(" ").slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase());
-        var meta = [];
-        if (x.years_exp) meta.push(x.years_exp + " anos de experiência");
-        if (x.rating_count > 0) meta.push("Nota " + Number(x.rating_avg).toFixed(1).replace(".", ",") + " (" + x.rating_count + ")");
-        var av = x.avatar_path ? '<img class="av" alt="" loading="lazy" src="' + esc(C.url + "/storage/v1/object/public/portfolio/" + x.avatar_path.split("/").map(encodeURIComponent).join("/")) + '">' : '<span class="av" style="background:' + cores[i % cores.length] + '">' + ini + "</span>";
-        return '<a class="prop" href="/app/#/?modo=cadastro&pro=' + encodeURIComponent(x.id || "") + "&c=" + encodeURIComponent(cat) + '">' + av + '<div class="t"><b>' + esc(x.display_name) + "</b>" + (meta.length ? "<span>" + esc(meta.join(" · ")) + "</span>" : "") + '<span class="go">Pedir orçamento →</span></div></a>';
-      }).join("");
+      var box = document.getElementById("vitrine-list");
+      box.className = "pgrid";
+      box.innerHTML = l.slice(0, 12).map(function (x, i) { return window.RJV ? window.RJV.card(x, i, cat) : ""; }).join("");
       document.getElementById("vitrine").hidden = false;
     }).catch(function () {});
 })();

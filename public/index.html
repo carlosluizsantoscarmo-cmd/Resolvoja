@@ -18,6 +18,7 @@
 <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-192.png">
+<link rel="stylesheet" href="/vitrine.css">
 </head>
 <body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -279,7 +280,7 @@ html{scroll-padding-top:150px}
 
 <section id="vitrine" hidden>
  <div class="wrap">
-  <div class="sec-h"><h2>Profissionais no Resolvo Já</h2><p id="vitrine-n">Clique no profissional para pedir um orçamento. É preciso criar uma conta grátis para continuar.</p></div>
+  <div class="sec-h"><h2>Profissionais no Resolvo Já</h2><p id="vitrine-n">Veja o perfil de cada profissional e peça um orçamento. Para continuar, é preciso criar uma conta grátis.</p></div>
   <div id="vitrine-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px"></div>
  </div>
 </section>
@@ -397,23 +398,19 @@ html{scroll-padding-top:150px}
 })();
 </script>
 
+<script src="/vitrine.js"></script>
 <script>
 (function(){
-  var C=window.RJ_APP; if(!C||!C.url||!C.anonKey||!window.fetch) return;
-  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  var cores=['#1F3BD1','#0E8A5F','#B4470C','#7A3BC4','#B0245A'];
-  fetch(C.url+'/rest/v1/rpc/public_pros',{method:'POST',headers:{apikey:C.anonKey,Authorization:'Bearer '+C.anonKey,'Content-Type':'application/json'},body:'{}'})
-   .then(function(r){return r.ok?r.json():[]}).then(function(l){
+  var V=window.RJV; if(!V||!window.RJ_APP||!window.fetch) return;
+  V.call('public_pros').then(function(l){
     if(!Array.isArray(l)||!l.length) return;
-    document.getElementById('vitrine-n').textContent=l.length===1?'1 profissional aprovado pela nossa equipe.':l.length+' profissionais aprovados pela nossa equipe.';
-    document.getElementById('vitrine-list').innerHTML=l.map(function(x,i){
-      var ini=esc((x.display_name||'?').replace(/[^A-Za-zÀ-ú ]/g,'').split(' ').slice(0,2).map(function(w){return w[0]||''}).join('').toUpperCase());
-      var meta=[];
-      if(x.cities&&x.cities.length) meta.push(esc(x.cities.slice(0,2).join(', ')));
-      if(x.years_exp) meta.push(x.years_exp+' anos de experiência');
-      if(x.rating_count>0) meta.push('Nota '+Number(x.rating_avg).toFixed(1).replace('.',',')+' ('+x.rating_count+')');
-      var cat=(x.categories&&x.categories[0])?'&c='+encodeURIComponent(x.categories[0]):'';return '<a class="prop" style="text-decoration:none;color:inherit" href="/app/#/?modo=cadastro&pro='+encodeURIComponent(x.id||'')+cat+'">'+(x.avatar_path?'<img class="av" style="object-fit:cover" alt="" loading="lazy" src="'+esc(C.url+'/storage/v1/object/public/portfolio/'+x.avatar_path.split('/').map(encodeURIComponent).join('/'))+'">':'<span class="av" style="background:'+cores[i%cores.length]+'">'+ini+'</span>')+'<div class="t"><b>'+esc(x.display_name)+'</b><span>'+esc((x.categories||[]).join(', ')||'Profissional')+'</span>'+(meta.length?'<span style="display:block">'+meta.join(' · ')+'</span>':'')+'<span style="display:block;margin-top:6px;font-weight:700;color:var(--brand)">Pedir orçamento →</span></div></a>';
-    }).join('');
+    document.getElementById('vitrine-n').textContent=(l.length===1?'1 profissional aprovado pela nossa equipe.':l.length+' profissionais aprovados pela nossa equipe.')+' Veja o perfil, as fotos dos trabalhos e peça um orçamento.';
+    var box=document.getElementById('vitrine-list'), N=8;
+    box.className='pgrid'; box.removeAttribute('style');
+    function draw(n){box.innerHTML=l.slice(0,n).map(function(x,i){return V.card(x,i)}).join('');
+      var m=document.getElementById('vmais'); if(m) m.hidden=n>=l.length;}
+    draw(N);
+    if(l.length>N){var d=document.createElement('div');d.className='vmais';d.id='vmais';d.innerHTML='<button class="btn line" type="button" style="color:var(--text)">Ver todos os '+l.length+' profissionais</button>';box.parentNode.appendChild(d);d.firstChild.onclick=function(){draw(l.length);d.hidden=true;};}
     document.getElementById('vitrine').hidden=false;
   }).catch(function(){});
 })();

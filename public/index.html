@@ -206,6 +206,13 @@ html{scroll-padding-top:150px}
 .catnav button:focus-visible{outline:2px solid var(--brand)}
 @media(max-width:720px){.catnav button{width:90px;font-size:13px}.mega-grid{grid-template-columns:1fr 1fr;gap:4px 16px}.mega a{font-size:14.5px}}
 
+.fundador{display:flex;gap:22px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:18px}
+.fundador img{flex:none;width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid var(--sun)}
+.fundador h3{font-size:20px;margin-bottom:6px}
+.fundador p{color:var(--muted);font-size:17px}
+.fundador .fsup{margin-top:8px;font-size:15.5px}
+.fundador a{color:var(--brand);font-weight:600}
+@media (max-width:640px){.fundador{flex-direction:column;text-align:center}}
 .quem{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
 .quem .box{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;min-width:0}
 .quem .box h3{font-size:20px;margin-bottom:8px}
@@ -299,8 +306,10 @@ html{scroll-padding-top:150px}
 
 <section id="onde">
  <div class="wrap">
-  <div class="sec-h"><h2>Em todo o Brasil, no seu bairro.</h2><p>Informe estado, cidade e bairro no pedido e os profissionais da sua região enviam propostas.</p></div>
-  <div class="places" aria-label="Cidades com atendimento">
+  <div class="sec-h"><h2>Aberto em todo o Brasil. Mais forte na Grande Vitória.</h2><p>Informe estado, cidade e bairro no pedido e os profissionais da sua região enviam propostas. Hoje a maior concentração de profissionais aprovados está no Espírito Santo.</p></div>
+  <p id="ativo-t" style="margin:0 0 10px;font-weight:700">Cidades com profissionais aprovados:</p>
+  <div class="places" id="ativo" aria-label="Cidades com profissionais aprovados"><a class="place" href="/servicos/" style="text-decoration:none">Serra</a><a class="place" href="/servicos/" style="text-decoration:none">Vitória</a><a class="place" href="/servicos/" style="text-decoration:none">Vila Velha</a><a class="place" href="/servicos/" style="text-decoration:none">Cariacica</a><a class="place" href="/servicos/" style="text-decoration:none">Viana</a><a class="place" href="/servicos/" style="text-decoration:none">Guarapari</a></div>
+  <div class="places" style="margin-top:16px" aria-label="Cidades com atendimento">
    <a class="place on" href="/app/#/?modo=cadastro" style="text-decoration:none">Criar conta grátis</a>
    <a class="place" href="/servicos/" style="text-decoration:none">Serviços na Grande Vitória →</a>
   </div>
@@ -322,6 +331,14 @@ html{scroll-padding-top:150px}
 <section class="alt" id="quem-somos">
  <div class="wrap">
   <div class="sec-h"><h2>Quem somos</h2><p>O Resolvo Já é o app que traz o profissional certo até você.</p></div>
+  <div class="fundador">
+   <img src="/carlos.jpg" width="120" height="120" alt="Carlos Luiz, fundador do Resolvo Já" loading="lazy">
+   <div>
+    <h3>Quem está por trás</h3>
+    <p><b>Carlos Luiz</b>, fundador do Resolvo Já. Formado em logística e com mais de 16 anos de atuação, criei o app para que contratar e prestar serviço seja simples, com preço, prazo e pagamento claros. Começamos na Grande Vitória, no Espírito Santo.</p>
+    <p class="fsup">Ficou com dúvida? Fale com o suporte pelo WhatsApp: <a href="https://wa.me/5527996133207?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20Resolvo%20J%C3%A1." target="_blank" rel="noopener">(27) 99613-3207</a> ou escreva para <a href="mailto:contato@resolvoja.app.br">contato@resolvoja.app.br</a>.</p>
+   </div>
+  </div>
   <div class="quem">
    <div class="box"><h3>Missão</h3><p>Aproximar quem precisa de um serviço de quem sabe fazer, com preço, prazo e pagamento claros, para que contratar e trabalhar sejam simples e seguros.</p></div>
    <div class="box"><h3>Visão</h3><p>Ser o aplicativo de referência no Brasil para contratar e oferecer serviços do dia a dia, em cada bairro e cidade.</p></div>
@@ -359,6 +376,27 @@ html{scroll-padding-top:150px}
 
 
 <script src="/app/app-config.js"></script>
+<script>
+(function(){
+  var C=window.RJ_APP; if(!C||!C.url||!C.anonKey||!window.fetch) return;
+  function norm(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
+  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  fetch(C.url+'/rest/v1/rpc/public_pros',{method:'POST',headers:{apikey:C.anonKey,Authorization:'Bearer '+C.anonKey,'Content-Type':'application/json'},body:'{}'})
+   .then(function(r){return r.ok?r.json():[]}).then(function(l){
+    if(!Array.isArray(l)||!l.length) return;
+    var n={}, nome={};
+    l.forEach(function(x){var seen={};(x.cities||[]).forEach(function(c){var k=norm(c);if(!k||seen[k])return;seen[k]=1;n[k]=(n[k]||0)+1;if(!nome[k])nome[k]=String(c).trim();});});
+    var ks=Object.keys(n).sort(function(a,b){return n[b]-n[a]}).slice(0,8);
+    if(!ks.length) return;
+    var slug=function(t){return norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')};
+    var ok={serra:1,vitoria:1,'vila velha':1,cariacica:1,viana:1,guarapari:1,fundao:1};
+    document.getElementById('ativo').innerHTML=ks.map(function(k){var t=nome[k].split(/\s+/).map(function(w){return /^(de|da|do|dos|das)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()}).join(' ').replace(/ (Es|Sp|Rj|Mg)$/,function(m){return ' '+m.trim().toUpperCase()});
+      var href=ok[k]?'/servicos/':'/app/#/?modo=cadastro';
+      return '<a class="place on" style="text-decoration:none" href="'+href+'">'+esc(t)+' · '+n[k]+(n[k]===1?' profissional':' profissionais')+'</a>'}).join('');
+  }).catch(function(){});
+})();
+</script>
+
 <script>
 (function(){
   var C=window.RJ_APP; if(!C||!C.url||!C.anonKey||!window.fetch) return;

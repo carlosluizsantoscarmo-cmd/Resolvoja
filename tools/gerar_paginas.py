@@ -77,7 +77,61 @@ SERVICOS = [
                     "Ajudante para carregar", "Desmontagem e montagem na mudança", "Retirada de entulho leve"],
          faq=[("O que informar no pedido de mudança?", "Endereço de saída e de chegada, andares, se tem elevador e a lista dos itens maiores."),
               ("O frete inclui ajudante?", "Depende da proposta. Diga no pedido se você vai precisar de ajuda para carregar.")]),
+    dict(cat="Instalador de TV e suporte", nome="Instalador de TV e suporte", plural="instaladores de TV", artigo="um",
+         chamada="Comprou uma TV nova e quer ela firme na parede?",
+         trabalhos=["Suporte de parede fixo ou articulado", "Instalação e configuração da TV", "Painel e rack de TV",
+                    "Organização e disfarce dos fios", "Soundbar e home theater", "Troca de lugar da TV"],
+         faq=[("O que informar no pedido?", "O tamanho da TV em polegadas, o tipo de parede (tijolo, concreto ou drywall) e se já tem o suporte."),
+              ("O instalador leva o suporte?", "Depende do combinado. Na proposta o profissional informa se o valor inclui o suporte ou só a instalação.")]),
+    dict(cat="Câmeras de segurança", nome="Câmeras de segurança", plural="instaladores de câmeras", artigo="um",
+         chamada="Quer mais segurança em casa ou no comércio?",
+         trabalhos=["Instalação de câmeras", "Kit de câmeras com gravador (DVR)", "Câmeras Wi-Fi",
+                    "Acesso pelo celular", "Manutenção e troca de câmeras", "Cabeamento e fontes"],
+         faq=[("Posso ver as câmeras pelo celular?", "Na maioria dos sistemas, sim. Peça no pedido e informe se tem internet no local."),
+              ("Preciso já ter as câmeras?", "Não. Diga se você já comprou o kit ou se quer que o profissional indique e instale.")]),
+    dict(cat="Desentupidor", nome="Desentupidor", plural="desentupidores", artigo="um",
+         chamada="Pia, ralo ou vaso entupido?",
+         trabalhos=["Desentupimento de pia e ralo", "Vaso sanitário", "Caixa de gordura",
+                    "Esgoto e tubulação", "Limpeza de caixa de passagem", "Prevenção de novos entupimentos"],
+         faq=[("Atendem com urgência?", "No pedido, marque que é urgente. Quem estiver disponível responde primeiro e você escolhe pela proposta."),
+              ("O que informar no pedido?", "Onde está entupido (pia, ralo, vaso), há quanto tempo e, se puder, mande uma foto ou vídeo.")]),
 ]
+
+# Faixas de referência publicadas na internet em 2026 (mão de obra). Só entram serviços com fonte; não inventar valores.
+PRECOS = {
+    "Eletricista": dict(
+        itens=[("Instalação de chuveiro elétrico (ponto já preparado)", "R$ 120 a R$ 250"),
+               ("Tomada ou interruptor simples, por ponto", "R$ 60 a R$ 120")],
+        fontes=[("Catraca Livre: chuveiro elétrico", "https://catracalivre.com.br/noticias/quanto-custa-instalar-um-chuveiro-eletrico-qual-o-preco-de-um-eletricista-para-fazer-o-servico-em-2026/"),
+                ("Catraca Livre: tomadas e interruptores", "https://catracalivre.com.br/noticias/quanto-custa-instalar-tomadas-e-interruptores-qual-o-preco-de-um-eletricista-para-fazer-o-servico-em-2026/")],
+        dica="Se for preciso trocar fiação ou disjuntor, o valor sobe. Mande foto do quadro de luz no pedido."),
+    "Diarista": dict(
+        itens=[],
+        fontes=[("Cronoshare: diarista em Serra", "https://www.cronoshare.com.br/servicos/faxineira/espirito-santo/serra"),
+                ("Cronoshare: diarista em Guarapari", "https://www.cronoshare.com.br/servicos/diarista/espirito-santo/guarapari"),
+                ("Cronoshare: diarista em Viana", "https://www.cronoshare.com.br/servicos/faxineira/espirito-santo/viana"),
+                ("Cronoshare: diarista em Cariacica", "https://www.cronoshare.com.br/servicos/diarista/espirito-santo/cariacica")],
+        dica="Limpeza pesada ou pós-obra custa mais. Diga no pedido o tamanho do imóvel e se tem produtos."),
+    "Instalação de ar-condicionado": dict(
+        itens=[("Instalação básica de split de 9.000 a 12.000 BTUs", "R$ 450 a R$ 1.200"),
+               ("Fica mais cara quando", "a distância entre as unidades passa de 3 m ou a elétrica precisa de ajuste")],
+        fontes=[("InfoMoney: quanto custa instalar", "https://www.infomoney.com.br/consumo/quanto-custa-instalar-um-ar-condicionado-veja-tudo-o-que-entra-na-conta/"),
+                ("Portal da Reforma: valor de instalação", "https://larpontual.com.br/portal/valor-instalacao-ar-condicionado")],
+        dica="Informe os BTUs, o andar e a distância entre a parte de dentro e a de fora para a proposta sair certa."),
+    "Pintor": dict(
+        itens=[("Pintura simples de paredes, mão de obra", "R$ 15 a R$ 35 por m²"),
+               ("Diária de pintor experiente", "R$ 250 a R$ 450")],
+        fontes=[("Correio Braziliense: pintor por m²", "https://www.correiobraziliense.com.br/cbradar/quanto-um-pintor-cobra-para-pintar-uma-casa-de-75-m2-em-2026/"),
+                ("Monitor do Mercado: valor por m² e diária", "https://monitordomercado.com.br/noticias/388339-quanto-um-pintor-cobra-para-pintar-uma-casa-de-85-m2-em-2026/")],
+        dica="Massa corrida, mofo e parede manchada aumentam o valor. Mande fotos e a metragem."),
+}
+DIARISTA_CIDADE = {
+    "Serra": "R$ 65 a R$ 109 por diária (média de R$ 84)",
+    "Guarapari": "R$ 85 a R$ 129 por diária (média de R$ 105)",
+    "Viana": "R$ 106 a R$ 152 por diária (média de R$ 126)",
+    "Cariacica": "a partir de R$ 85 por diária (média de R$ 105)",
+}
+DIARISTA_GERAL = "R$ 65 a R$ 152 por diária, conforme a cidade e o tipo de limpeza"
 
 CIDADES = [
     dict(nome="Serra", uf="ES", bairros=["Laranjeiras", "Colina de Laranjeiras", "Jacaraípe", "Manguinhos", "Feu Rosa", "Serra Sede", "Novo Horizonte", "André Carloni"]),
@@ -164,6 +218,20 @@ def pagina(s, c):
     trabalhos = "".join(f"<li>{svg('ok', 18)}<span>{e(t)}</span></li>" for t in s["trabalhos"])
     bairros = "".join(f'<span class="place">{e(b)}</span>' for b in c["bairros"])
     faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
+    preco_html = ""
+    pr = PRECOS.get(s["cat"])
+    if pr:
+        linhas = list(pr["itens"])
+        if s["cat"] == "Diarista":
+            linhas = [(f"Diária em {c['nome']}", DIARISTA_CIDADE.get(c["nome"], DIARISTA_GERAL))]
+        lis = "".join(f"<li><span>{e(a)}</span><b>{e(b)}</b></li>" for a, b in linhas)
+        fontes = " · ".join(f'<a href="{e(u)}" target="_blank" rel="noopener nofollow">{e(n)}</a>' for n, u in pr["fontes"])
+        preco_html = f"""<section class="alt"><div class="wrap">
+ <div class="sec-h"><h2>Quanto custa, em média</h2><p>Referência para você pedir sem susto. {e(pr['dica'])}</p></div>
+ <ul class="precos">{lis}</ul>
+ <p class="fonte">Faixas de referência publicadas em 2026 (consulta em dezembro de 2026), em geral só mão de obra, e podem variar por bairro, material e urgência. Cada profissional define o preço na própria proposta. Fontes: {fontes}.</p>
+</div></section>
+"""
     link = app_link(s["cat"])
     return f"""<!doctype html>
 <html lang="pt-BR">
@@ -193,6 +261,7 @@ def pagina(s, c):
 </header>
 
 <main>
+<section id="vazio" hidden><div class="wrap"><div class="box"><h3>Estamos chegando em {e(c['nome'])} com {e(s['nome'].lower())}</h3><p>Você pode pedir o orçamento mesmo assim, mas as primeiras propostas podem demorar mais do que em cidades onde já temos vários profissionais. Quanto antes você pedir, mais cedo o pedido aparece para quem se cadastrar na região.</p></div></div></section>
 <section id="vitrine" hidden><div class="wrap">
  <div class="sec-h"><h2>Profissionais aprovados em {e(c['nome'])}</h2><p id="vitrine-n"></p></div>
  <div class="pros" id="vitrine-list"></div>
@@ -211,7 +280,7 @@ def pagina(s, c):
  </div>
 </div></section>
 
-<section class="alt"><div class="wrap">
+{preco_html}<section><div class="wrap">
  <div class="sec-h"><h2>Bairros de {e(c['nome'])}</h2><p>Atendemos a cidade inteira. Estes são alguns dos bairros; informe o seu no pedido.</p></div>
  <div class="places">{bairros}</div>
 </div></section>
@@ -243,7 +312,7 @@ def hub():
         f'<div class="box"><h3>{e(c["nome"])}</h3><div class="places">'
         + "".join(f'<a class="place" href="{url_pagina(s, c)}">{e(s["nome"])}</a>' for s in SERVICOS)
         + "</div></div>" for c in CIDADES)
-    desc = "Eletricista, encanador, montador de móveis, pintor, diarista e mais em Serra, Vitória, Vila Velha, Cariacica, Viana, Guarapari e Fundão. Peça orçamento grátis no Resolvo Já."
+    desc = "Eletricista, encanador, montador de móveis, pintor, diarista, instalador de TV, câmeras de segurança e mais em Serra, Vitória, Vila Velha, Cariacica, Viana, Guarapari e Fundão. Peça orçamento grátis no Resolvo Já."
     return f"""<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -339,6 +408,10 @@ a.place:hover{border-color:var(--brand);color:var(--brand)}
 .av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 15px var(--f-display);object-fit:cover}
 .prop .t{flex:1;min-width:0}.prop .t b{display:block}.prop .t span{display:block;font-size:14px;color:var(--muted)}
 .prop .go{font-weight:700;color:var(--brand)!important;margin-top:4px}
+.precos{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px;max-width:760px}
+.precos li{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.precos li b{font-family:var(--f-display);font-size:19px;color:var(--brand)}
+.fonte{font-size:14px;color:var(--muted);max-width:760px}.fonte a{color:var(--brand)}
 .hubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 footer{background:var(--hero);color:var(--hero-mut);padding-block:26px;font-size:14px}
 footer .wrap{display:flex;gap:10px 24px;flex-wrap:wrap;justify-content:space-between}
@@ -362,7 +435,7 @@ JS = """// Mostra, nas páginas de serviço, os profissionais aprovados daquela 
         var okCid = (x.cities || []).some(function (c) { return norm(c).indexOf(norm(cid)) === 0; });
         return okCat && okCid;
       });
-      if (!l.length) return;
+      if (!l.length) { var v = document.getElementById("vazio"); if (v) v.hidden = false; return; }
       document.getElementById("vitrine-n").textContent = (l.length === 1 ? "1 profissional aprovado" : l.length + " profissionais aprovados") + " pela nossa equipe para este serviço.";
       document.getElementById("vitrine-list").innerHTML = l.slice(0, 12).map(function (x, i) {
         var ini = esc((x.display_name || "?").replace(/[^A-Za-zÀ-ú ]/g, "").split(" ").slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase());

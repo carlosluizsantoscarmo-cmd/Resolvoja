@@ -14,7 +14,7 @@
         var okCid = (x.cities || []).some(function (c) { return norm(c).indexOf(norm(cid)) === 0; });
         return okCat && okCid;
       });
-      if (!l.length) return;
+      if (!l.length) { var v = document.getElementById("vazio"); if (v) v.hidden = false; return; }
       document.getElementById("vitrine-n").textContent = (l.length === 1 ? "1 profissional aprovado" : l.length + " profissionais aprovados") + " pela nossa equipe para este serviço.";
       document.getElementById("vitrine-list").innerHTML = l.slice(0, 12).map(function (x, i) {
         var ini = esc((x.display_name || "?").replace(/[^A-Za-zÀ-ú ]/g, "").split(" ").slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase());

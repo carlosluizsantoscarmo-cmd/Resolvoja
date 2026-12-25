@@ -84,6 +84,9 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
 .login .btn{width:100%;margin-top:18px;padding:12px}
 .msg{margin-top:12px;color:var(--err);font-weight:600;min-height:1.4em}
 .resolve{display:grid;gap:6px;min-width:230px}
+.who-cell{display:flex;gap:12px;align-items:flex-start}
+.av{width:46px;height:46px;border-radius:12px;background:#121A3A;color:var(--sun);display:grid;place-items:center;font:800 16px var(--f-display);overflow:hidden;flex:none}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
 @media (max-width:640px){.wrap{padding-inline:16px}}
 /* no celular cada linha vira um cartão, com os botões embaixo (igual ao SpeakerConnect) */
 @media (max-width:760px){
@@ -172,6 +175,8 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     })();
     document.body.appendChild(ov);
   }
+  function initials(n){ var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase(); }
+  function avatarHtml(name,path){ var u=''; try{ if(path && api.pubUrl) u=api.pubUrl(path); }catch(e){} return '<span class="av">'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':esc(initials(name)))+'</span>'; }
   function esc(s){ var d=document.createElement('div'); d.textContent = s==null ? '' : String(s); return d.innerHTML; }
   function escA(x){ return esc(x).replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   function money(c){ return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
@@ -497,8 +502,8 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       h += list.length ? '<div class="tw"><table><thead><tr><th>Profissional</th><th>Categorias</th><th>Experiência</th><th>Termo</th><th>Documento</th><th>Enviado</th><th>Status</th><th>Ação</th></tr></thead><tbody>' +
         list.map(function(p){
           var pend = p.status==='pending';
-          var av = p.avatar_path ? '<img src="'+esc(sb.storage.from('portfolio').getPublicUrl(p.avatar_path).data.publicUrl)+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;margin-right:10px;vertical-align:middle">' : '';
-          return '<tr><td>'+av+'<span style="display:inline-block;vertical-align:middle"><b>'+esc(p.name)+'</b><small>'+esc(p.phone||'')+'</small><small><button class="btn ghost" data-perfil="'+esc(p.user_id)+'">Ver perfil</button></small></span></td><td>'+esc(p.categories||'')+(p.other_category?'<small><span class="pill warn">Pediu: '+esc(p.other_category)+'</span> <button class="btn ghost" data-adopt="'+esc(p.user_id)+'">Criar categoria</button></small>':'')+(p.serves_all?'<small><span class="pill ok">Atende todo o Brasil</span></small>':'')+(p.other_city?'<small><span class="pill warn">Região: '+esc(p.other_neighborhood)+' ('+esc(p.other_city)+')</span> <button class="btn ghost" data-adoptreg="'+esc(p.user_id)+'">Criar região</button></small>':'')+'</td><td class="num">'+esc(p.years_exp==null?'':p.years_exp+' anos')+'</td>' +
+          var av = avatarHtml(p.name, p.avatar_path);
+          return '<tr><td><div class="who-cell">'+av+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.phone||'')+'</small><small><button class="btn ghost" data-perfil="'+esc(p.user_id)+'">Ver perfil</button></small></span></div></td><td>'+esc(p.categories||'')+(p.other_category?'<small><span class="pill warn">Pediu: '+esc(p.other_category)+'</span> <button class="btn ghost" data-adopt="'+esc(p.user_id)+'">Criar categoria</button></small>':'')+(p.serves_all?'<small><span class="pill ok">Atende todo o Brasil</span></small>':'')+(p.other_city?'<small><span class="pill warn">Região: '+esc(p.other_neighborhood)+' ('+esc(p.other_city)+')</span> <button class="btn ghost" data-adoptreg="'+esc(p.user_id)+'">Criar região</button></small>':'')+'</td><td class="num">'+esc(p.years_exp==null?'':p.years_exp+' anos')+'</td>' +
             '<td>'+(p.accepted_terms?'<span class="pill ok">Aceito</span>':'<span class="pill err">Não aceito</span>')+'</td><td>'+docBtns(p,'data-doc')+'</td><td class="num">'+esc(when(p.created_at))+'</td><td>'+pill(STATUS_PRO,p.status)+'</td>' +
             '<td><div class="acts">' +
               (p.status!=='approved' ? '<button class="btn" data-pro="'+esc(p.user_id)+'" data-to="approved"'+(!p.accepted_terms?' disabled title="O profissional ainda não aceitou o termo"':!docOk(p)?' disabled title="Falta o documento completo (tipo, frente e, para RG ou RNE, o verso)"':'')+'>Aprovar</button>' : '') +
@@ -547,7 +552,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       var PST={approved:'Aprovado',pending:'Aguardando aprovação',suspended:'Suspenso'};
       function sit(c){ return c.pro_status ? (PST[c.pro_status]||c.pro_status) : 'Cadastro incompleto'; }
       h += lista.length ? '<div class="tw"><table><thead><tr><th>Nome</th>'+(isPro?'<th>Situação</th><th>O que falta</th>':'')+'<th>WhatsApp</th><th>E-mail</th><th>Cadastro</th>'+(isPro?'':'<th>Pedidos</th>')+'</tr></thead><tbody>' +
-        lista.map(function(c){ return '<tr><td><b>'+esc(c.name)+'</b>'+(isPro?'<small><button class="btn ghost" data-perfil="'+esc(c.id)+'">Ver perfil</button></small>':'')+'</td>'+(isPro?'<td>'+esc(sit(c))+'</td><td>'+esc(c.faltando||'—')+'</td>':'')+'<td>'+esc(c.phone||'')+'</td><td>'+esc(c.email||'')+'</td><td class="num">'+esc(when(c.created_at))+'</td>'+(isPro?'':'<td class="num">'+esc(c.orders_count)+'</td>')+'</tr>'; }).join('') +
+        lista.map(function(c){ return '<tr><td>'+(isPro?'<div class="who-cell">'+avatarHtml(c.name,c.avatar_path)+'<span>':'')+'<b>'+esc(c.name)+'</b>'+(isPro?'<small><button class="btn ghost" data-perfil="'+esc(c.id)+'">Ver perfil</button></small></span></div>':'')+'</td>'+(isPro?'<td>'+esc(sit(c))+'</td><td>'+esc(c.faltando||'—')+'</td>':'')+'<td>'+esc(c.phone||'')+'</td><td>'+esc(c.email||'')+'</td><td class="num">'+esc(when(c.created_at))+'</td>'+(isPro?'':'<td class="num">'+esc(c.orders_count)+'</td>')+'</tr>'; }).join('') +
         '</tbody></table></div>' : (state.clientsErr ? '' : empty(isPro?'Nenhum profissional ainda':'Nenhum cliente ainda','Quem criar conta aparece aqui.'));
     } else if(state.tab==='espera'){
       h = '<h2>Lista de espera</h2><p class="sub">Pessoas que se cadastraram no site (principalmente de outras cidades). Para apagar um cadastro a pedido da pessoa (LGPD), use Excluir.</p>';

@@ -111,7 +111,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     var cats = (d.categories||[]).map(esc).join(', ') || '—'; if(d.other_category) cats += ' <i>(pediu: '+esc(d.other_category)+')</i>';
     var regs = d.serves_all ? 'Todo o Brasil' : ((d.regions||[]).map(esc).join(', ') || '—'); if(d.other_city) regs += ' <i>(pediu: '+esc(d.other_city)+' - '+esc(d.other_neighborhood||'')+')</i>';
     var av = d.avatar_path && api.pubUrl ? '<img src="'+esc(api.pubUrl(d.avatar_path))+'" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover">' : '';
-    var ph = (d.photos||[]).slice(0,8).map(function(p){ return api.pubUrl ? '<img src="'+esc(api.pubUrl(p))+'" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px">' : ''; }).join('');
+    var ph = '';
     var html = '<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">'+av+'<div><h2 style="margin:0">'+esc(d.name)+'</h2><div style="color:#566080">'+(d.has_profile ? esc(PST2[d.status]||d.status||'') : 'Cadastro profissional não enviado')+'</div></div></div>'+
       '<table style="border-collapse:collapse;font-size:14px;width:100%">'+
       row('WhatsApp', esc(d.phone||'—'))+row('E-mail', esc(d.email||'—'))+row('Conta criada', esc(when(d.created_at)))+
@@ -120,7 +120,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       row('Termo do prestador', d.terms_at ? 'Aceito em '+esc(when(d.terms_at)) : 'Não aceito')+
       row('Propostas', esc(d.proposals_total||0)+' enviadas, '+esc(d.proposals_accepted||0)+' aceitas')+
       row('Documento', d.document_path ? docBtns(d,'data-pdoc') : 'Não enviado')+
-      '</table>'+(ph?'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">'+ph+'</div>':'');
+      '</table>'+(d.has_profile?'<h3 style="margin:18px 0 6px;font-size:16px">Fotos de trabalhos</h3><p style="margin:0 0 8px;font-size:13px;color:#566080">Só aparecem para os clientes as fotos aprovadas. Oculte as que mostram telefone, e-mail, redes sociais ou qualquer contato.</p><div id="fotosmod" style="font-size:14px;color:#566080">Carregando fotos…</div>':'');
     var ov = document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;background:rgba(18,26,58,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = '<div style="background:#fff;color:#121A3A;border-radius:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px">'+html+'<div style="margin-top:16px;text-align:right"><button class="btn" data-fechar="1">Fechar</button></div></div>';
@@ -128,6 +128,30 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     Array.prototype.forEach.call(ov.querySelectorAll('[data-pdoc]'), function(db){
       db.addEventListener('click', function(){ var w = window.open('', '_blank'); api.docUrl(db.getAttribute('data-pdoc')).then(function(u){ if(w) w.location = u; }).catch(function(e){ if(w) w.close(); toast(e.message||'Não foi possível abrir o documento.', true); }); });
     });
+    (function(){
+      var box = ov.querySelector('#fotosmod'); if(!box || !api.proPhotos) return;
+      function draw(){
+        api.proPhotos(d.id).then(function(l){
+          if(!l.length){ box.textContent='Nenhuma foto enviada.'; return; }
+          var pend = l.filter(function(x){ return !x.public_ok; }).length;
+          box.innerHTML = (pend ? '<button class="btn" data-fall="1" style="margin-bottom:10px">Aprovar todas ('+pend+')</button>' : '<div style="margin-bottom:8px">Todas aprovadas.</div>') +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px">' + l.map(function(x){
+              var u = api.pubUrl ? api.pubUrl(x.path) : '';
+              return '<div style="border:1px solid #D9DDEE;border-radius:10px;overflow:hidden"><a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block"></a>'+
+                '<div style="padding:6px;display:flex;flex-direction:column;gap:5px"><span class="pill '+(x.public_ok?'ok':'warn')+'">'+(x.public_ok?'Aprovada':'Oculta')+'</span>'+
+                '<button class="btn ghost" data-fone="'+esc(x.id)+'" data-ok="'+(x.public_ok?'0':'1')+'">'+(x.public_ok?'Ocultar':'Aprovar')+'</button></div></div>';
+            }).join('') + '</div>';
+        }).catch(function(e){ box.textContent = e.message || 'Não foi possível carregar as fotos.'; });
+      }
+      box.addEventListener('click', function(ev){
+        var b = ev.target.closest('button'); if(!b) return;
+        var all = b.getAttribute('data-fall'), one = b.getAttribute('data-fone');
+        if(!all && !one) return;
+        b.disabled = true;
+        api.setPhotoOk(d.id, all ? null : one, all ? true : b.getAttribute('data-ok')==='1').then(draw).catch(function(e){ b.disabled=false; toast(e.message||'Não foi possível salvar.', true); });
+      });
+      draw();
+    })();
     document.body.appendChild(ov);
   }
   function esc(s){ var d=document.createElement('div'); d.textContent = s==null ? '' : String(s); return d.innerHTML; }
@@ -290,6 +314,8 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       authHeader:function(){ return sb.auth.getSession().then(function(ses){ return {Authorization:'Bearer '+(ses.data&&ses.data.session&&ses.data.session.access_token||'')}; }); },
       delRemote:function(url){ return api.authHeader().then(function(H){ return fetch(url,{method:'DELETE',headers:H}).then(function(r){ if(!r.ok) throw new Error('Não foi possível excluir.'); }); }); },
       proDetail:function(id){ return sb.rpc('admin_pro_detail',{p_id:id}).then(function(r){ if(r.error) throw new Error(r.error.message); return r.data; }); },
+      proPhotos:function(id){ return sb.rpc('admin_pro_photos',{p_pro:id}).then(need); },
+      setPhotoOk:function(pro,photo,ok){ return sb.rpc('admin_set_photo_ok',{p_pro:pro,p_photo:photo,p_ok:ok}).then(need); },
       pubUrl:function(path){ return sb.storage.from('portfolio').getPublicUrl(path).data.publicUrl; },
       docUrl:function(path){ return sb.storage.from('documentos').createSignedUrl(path,120).then(function(r){ if(r.error||!r.data) throw new Error('Não foi possível abrir o documento.'); return r.data.signedUrl; }); },
       markPaid:function(id){ return sb.rpc('admin_mark_paid',{p_request:id,p_method:'pix'}).then(need); },

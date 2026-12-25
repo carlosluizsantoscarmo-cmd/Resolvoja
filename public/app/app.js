@@ -509,11 +509,11 @@
     });
   }
   async function portfolioHtml() {
-    var r = await sb.from("pro_photos").select("id,path").eq("user_id", user.id).order("created_at", { ascending: false });
+    var r = await sb.from("pro_photos").select("id,path,public_ok").eq("user_id", user.id).order("created_at", { ascending: false });
     if (r.error) return "";
     var l = r.data || [];
-    return '<h2>Meus trabalhos</h2><div class="card"><p class="muted small" style="margin:0 0 10px">Mostre fotos de serviços que você já fez. Os clientes veem na hora de comparar propostas. (' + l.length + "/10)</p>" +
-      (l.length ? '<div class="pgrid">' + l.map(function (x) { return '<div class="ph"><img src="' + e(photoUrl(x.path)) + '" alt="Foto de trabalho" loading="lazy"><button type="button" class="phx" data-pdel="' + x.id + '" data-ppath="' + e(x.path) + '" aria-label="Apagar foto">×</button></div>'; }).join("") + "</div>" : "") +
+    return '<h2>Meus trabalhos</h2><div class="card"><p class="muted small" style="margin:0 0 10px">Mostre fotos de serviços que você já fez. Os clientes veem na hora de comparar propostas, depois que a equipe confere cada foto. Não use fotos com telefone, e-mail ou redes sociais: elas ficam ocultas. (' + l.length + "/10)</p>" +
+      (l.length ? '<div class="pgrid">' + l.map(function (x) { return '<div class="ph"><img src="' + e(photoUrl(x.path)) + '" alt="Foto de trabalho" loading="lazy">' + (x.public_ok ? "" : '<span class="muted small" style="position:absolute;left:4px;bottom:4px;background:#fff;border-radius:6px;padding:1px 6px">Em análise</span>') + '<button type="button" class="phx" data-pdel="' + x.id + '" data-ppath="' + e(x.path) + '" aria-label="Apagar foto">×</button></div>'; }).join("") + "</div>" : "") +
       (l.length < 10 ? '<label class="btn full" style="margin-top:12px;text-align:center;cursor:pointer">Adicionar fotos<input id="pfile" type="file" accept="image/*" multiple hidden></label><div id="pmsg"></div>' : "") + "</div>";
   }
   function portfolioBind() {

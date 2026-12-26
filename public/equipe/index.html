@@ -85,6 +85,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
 .msg{margin-top:12px;color:var(--err);font-weight:600;min-height:1.4em}
 .resolve{display:grid;gap:6px;min-width:230px}
 .who-cell{display:flex;gap:12px;align-items:flex-start}
+.docline{line-height:1.7}.docline a{color:var(--brand);font-weight:600;text-decoration:underline}
 .av{width:46px;height:46px;border-radius:12px;background:#121A3A;color:var(--sun);display:grid;place-items:center;font:800 16px var(--f-display);overflow:hidden;flex:none}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 @media (max-width:640px){.wrap{padding-inline:16px}}
@@ -118,12 +119,14 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
   var PST2={approved:'Aprovado',pending:'Aguardando aprovação',suspended:'Suspenso',rejected:'Recusado'};
   // Documento completo (igual ao SpeakerConnect): frente e, para RG e RNE, o verso. PDF, CNH e passaporte valem só com a frente.
   function docOk(p){ var single = /\.pdf$/i.test(p.document_path||'') || p.doc_type==='CNH' || p.doc_type==='Passaporte'; return !!(p.document_path && p.doc_type && (p.document_back_path || single)); }
-  function docBtns(p, attr){
-    if(!p.document_path) return '<small>sem documento</small>';
-    var h = '<span class="pill '+(docOk(p)?'ok':'warn')+'">'+esc(p.doc_type||'Tipo não informado')+'</span> ';
-    h += '<button class="btn ghost" '+attr+'="'+esc(p.document_path)+'">Frente</button>';
-    if(p.document_back_path) h += ' <button class="btn ghost" '+attr+'="'+esc(p.document_back_path)+'">Verso</button>';
-    if(!docOk(p)) h += '<small>Documento incompleto: falta '+(p.doc_type?'o verso':'o tipo e/ou o verso')+'</small>';
+  function docBtns(p, attr, termo){
+    if(!p.document_path) return '<small style="color:var(--err)">Sem documento enviado</small>';
+    var h = '<div class="docline"><span class="pill '+(docOk(p)?'ok':'warn')+'">'+esc(p.doc_type||'Tipo não informado')+'</span> ';
+    h += '<a href="#" '+attr+'="'+esc(p.document_path)+'">ver frente</a>';
+    if(p.document_back_path) h += ' · <a href="#" '+attr+'="'+esc(p.document_back_path)+'">ver verso</a>';
+    if(termo!==undefined) h += termo ? ' · <span style="color:var(--ok)">termo aceito</span>' : ' · <b style="color:var(--err)">termo não aceito</b>';
+    h += '</div>';
+    if(!docOk(p)) h += '<small style="color:var(--err)">Documento incompleto: falta '+(p.doc_type?'o verso':'o tipo e/ou o verso')+'</small>';
     return h;
   }
   function showPerfil(d){
@@ -131,7 +134,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     function row(k,v){ return '<tr><td style="color:#566080;white-space:nowrap;padding:5px 12px 5px 0;vertical-align:top">'+k+'</td><td style="padding:5px 0">'+v+'</td></tr>'; }
     var cats = (d.categories||[]).map(esc).join(', ') || '—'; if(d.other_category) cats += ' <i>(pediu: '+esc(d.other_category)+')</i>';
     var regs = d.serves_all ? 'Todo o Brasil' : ((d.regions||[]).map(esc).join(', ') || '—'); if(d.other_city) regs += ' <i>(pediu: '+esc(d.other_city)+' - '+esc(d.other_neighborhood||'')+')</i>';
-    var av = d.avatar_path && api.pubUrl ? '<img src="'+esc(api.pubUrl(d.avatar_path))+'" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover">' : '';
+    var av = d.avatar_path && api.pubUrl ? '<img src="'+esc(api.pubUrl(d.avatar_path))+'" alt="Foto de '+esc(d.name)+'" data-zoom="'+esc(api.pubUrl(d.avatar_path))+'" style="width:72px;height:72px;border-radius:50%;object-fit:cover;cursor:zoom-in">' : '';
     var ph = '';
     var html = '<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">'+av+'<div><h2 style="margin:0">'+esc(d.name)+'</h2><div style="color:#566080">'+(d.has_profile ? esc(PST2[d.status]||d.status||'') : 'Cadastro profissional não enviado')+'</div></div></div>'+
       '<table style="border-collapse:collapse;font-size:14px;width:100%">'+
@@ -147,7 +150,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     ov.innerHTML = '<div style="background:#fff;color:#121A3A;border-radius:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px">'+html+'<div style="margin-top:16px;text-align:right"><button class="btn" data-fechar="1">Fechar</button></div></div>';
     ov.addEventListener('click', function(e){ if(e.target===ov || (e.target.getAttribute && e.target.getAttribute('data-fechar'))) ov.remove(); });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-pdoc]'), function(db){
-      db.addEventListener('click', function(){ var w = window.open('', '_blank'); api.docUrl(db.getAttribute('data-pdoc')).then(function(u){ if(w) w.location = u; }).catch(function(e){ if(w) w.close(); toast(e.message||'Não foi possível abrir o documento.', true); }); });
+      db.addEventListener('click', function(ev){ ev.preventDefault(); var w = window.open('', '_blank'); api.docUrl(db.getAttribute('data-pdoc')).then(function(u){ if(w) w.location = u; }).catch(function(e){ if(w) w.close(); toast(e.message||'Não foi possível abrir o documento.', true); }); });
     });
     (function(){
       var box = ov.querySelector('#fotosmod'); if(!box || !api.proPhotos) return;
@@ -158,7 +161,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
           box.innerHTML = (pend ? '<button class="btn" data-fall="1" style="margin-bottom:10px">Aprovar todas ('+pend+')</button>' : '<div style="margin-bottom:8px">Todas aprovadas.</div>') +
             '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px">' + l.map(function(x){
               var u = api.pubUrl ? api.pubUrl(x.path) : '';
-              return '<div style="border:1px solid #D9DDEE;border-radius:10px;overflow:hidden"><a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block"></a>'+
+              return '<div style="border:1px solid #D9DDEE;border-radius:10px;overflow:hidden"><img src="'+esc(u)+'" alt="Foto de trabalho" data-zoom="'+esc(u)+'" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;cursor:zoom-in">'+
                 '<div style="padding:6px;display:flex;flex-direction:column;gap:5px"><span class="pill '+(x.public_ok?'ok':'warn')+'">'+(x.public_ok?'Aprovada':'Oculta')+'</span>'+
                 '<button class="btn ghost" data-fone="'+esc(x.id)+'" data-ok="'+(x.public_ok?'0':'1')+'">'+(x.public_ok?'Ocultar':'Aprovar')+'</button></div></div>';
             }).join('') + '</div>';
@@ -176,7 +179,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     document.body.appendChild(ov);
   }
   function initials(n){ var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase(); }
-  function avatarHtml(name,path){ var u=''; try{ if(path && api.pubUrl) u=api.pubUrl(path); }catch(e){} return '<span class="av">'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':esc(initials(name)))+'</span>'; }
+  function avatarHtml(name,path){ var u=''; try{ if(path && api.pubUrl) u=api.pubUrl(path); }catch(e){} return '<span class="av">'+(u?'<img src="'+esc(u)+'" alt="Foto de '+esc(name)+'" data-zoom="'+esc(u)+'" style="cursor:zoom-in" loading="lazy">':esc(initials(name)))+'</span>'; }
   function esc(s){ var d=document.createElement('div'); d.textContent = s==null ? '' : String(s); return d.innerHTML; }
   function escA(x){ return esc(x).replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   function money(c){ return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
@@ -232,6 +235,8 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       logout:function(){ return Promise.resolve(); },
       load:function(){ state.pros=demo.pros; state.reqs=demo.reqs; state.disputes=demo.disputes; state.payouts=demo.payouts; state.negs=demo.negs; state.cats=demo.cats; state.regs=demo.regs; state.reports=demo.reports; state.attempts=[]; state.ov=demo.ov; state.clients=[]; state.leads=[]; state.orders=[]; return Promise.resolve(); },
       docUrl:function(){ return Promise.reject(new Error('No modo demonstração não há documentos.')); },
+      cancelReq:function(id){ demo.reqs.forEach(function(r){ if(r.id===id) r.status='cancelled'; }); return Promise.resolve(); },
+      deleteReq:function(id){ demo.reqs=demo.reqs.filter(function(r){ return r.id!==id; }); return Promise.resolve(); },
       resume:function(){ return Promise.resolve(null); },
       adopt:function(id){ return Promise.resolve(); },
       adoptReg:function(id){ return Promise.resolve(); },
@@ -337,6 +342,8 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       authHeader:function(){ return sb.auth.getSession().then(function(ses){ return {Authorization:'Bearer '+(ses.data&&ses.data.session&&ses.data.session.access_token||'')}; }); },
       delRemote:function(url){ return api.authHeader().then(function(H){ return fetch(url,{method:'DELETE',headers:H}).then(function(r){ if(!r.ok) throw new Error('Não foi possível excluir.'); }); }); },
       proDetail:function(id){ return sb.rpc('admin_pro_detail',{p_id:id}).then(function(r){ if(r.error) throw new Error(r.error.message); return r.data; }); },
+      cancelReq:function(id){ return sb.rpc('admin_cancel_request',{p_request:id}).then(need); },
+      deleteReq:function(id){ return sb.rpc('admin_delete_request',{p_request:id}).then(need); },
       proPhotos:function(id){ return sb.rpc('admin_pro_photos',{p_pro:id}).then(need); },
       setPhotoOk:function(pro,photo,ok){ return sb.rpc('admin_set_photo_ok',{p_pro:pro,p_photo:photo,p_ok:ok}).then(need); },
       pubUrl:function(path){ return sb.storage.from('portfolio').getPublicUrl(path).data.publicUrl; },
@@ -499,12 +506,12 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     } else if(state.tab==='cadastros'){
       var list = state.pros.slice().sort(function(a,b){ return (a.status==='pending'?0:1)-(b.status==='pending'?0:1); });
       h = '<h2>Cadastros de profissionais</h2><p class="sub">Aprove só depois de conferir o documento completo (frente e, para RG ou RNE, o verso). Sem o aceite do termo, o banco não deixa aprovar; sem o documento completo, o botão fica desativado.</p>';
-      h += list.length ? '<div class="tw"><table><thead><tr><th>Profissional</th><th>Categorias</th><th>Experiência</th><th>Termo</th><th>Documento</th><th>Enviado</th><th>Status</th><th>Ação</th></tr></thead><tbody>' +
+      h += list.length ? '<div class="tw"><table><thead><tr><th>Profissional</th><th>Categorias</th><th>Experiência</th><th>Documento e termo</th><th>Enviado</th><th>Status</th><th>Ação</th></tr></thead><tbody>' +
         list.map(function(p){
           var pend = p.status==='pending';
           var av = avatarHtml(p.name, p.avatar_path);
           return '<tr><td><div class="who-cell">'+av+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.phone||'')+'</small><small><button class="btn ghost" data-perfil="'+esc(p.user_id)+'">Ver perfil</button></small></span></div></td><td>'+esc(p.categories||'')+(p.other_category?'<small><span class="pill warn">Pediu: '+esc(p.other_category)+'</span> <button class="btn ghost" data-adopt="'+esc(p.user_id)+'">Criar categoria</button></small>':'')+(p.serves_all?'<small><span class="pill ok">Atende todo o Brasil</span></small>':'')+(p.other_city?'<small><span class="pill warn">Região: '+esc(p.other_neighborhood)+' ('+esc(p.other_city)+')</span> <button class="btn ghost" data-adoptreg="'+esc(p.user_id)+'">Criar região</button></small>':'')+'</td><td class="num">'+esc(p.years_exp==null?'':p.years_exp+' anos')+'</td>' +
-            '<td>'+(p.accepted_terms?'<span class="pill ok">Aceito</span>':'<span class="pill err">Não aceito</span>')+'</td><td>'+docBtns(p,'data-doc')+'</td><td class="num">'+esc(when(p.created_at))+'</td><td>'+pill(STATUS_PRO,p.status)+'</td>' +
+            '<td>'+docBtns(p,'data-doc',!!p.accepted_terms)+'</td><td class="num">'+esc(when(p.created_at))+'</td><td>'+pill(STATUS_PRO,p.status)+'</td>' +
             '<td><div class="acts">' +
               (p.status!=='approved' ? '<button class="btn" data-pro="'+esc(p.user_id)+'" data-to="approved"'+(!p.accepted_terms?' disabled title="O profissional ainda não aceitou o termo"':!docOk(p)?' disabled title="Falta o documento completo (tipo, frente e, para RG ou RNE, o verso)"':'')+'>Aprovar</button>' : '') +
               (p.status==='pending' ? '<button class="btn ghost" data-pro="'+esc(p.user_id)+'" data-to="suspended">Recusar</button>' : '') +
@@ -530,8 +537,10 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
         }).join('') + '</tbody></table></div>' : empty('Nenhuma negociação','Quando um cliente aceitar uma proposta, ela aparece aqui e você recebe um e-mail.');
     } else if(state.tab==='pedidos'){
       h = '<h2>Pedidos</h2><p class="sub">Os 100 mais recentes. Pedidos em disputa aparecem marcados.</p>';
-      h += state.reqs.length ? '<div class="tw"><table><thead><tr><th>Pedido</th><th>Categoria</th><th>Criado</th><th>Status</th></tr></thead><tbody>' +
-        state.reqs.map(function(r){ return '<tr><td><b>'+esc(r.title)+'</b></td><td>'+esc(r.categories&&r.categories.name||'')+'</td><td class="num">'+esc(when(r.created_at))+'</td><td>'+pill(STATUS_REQ,r.status)+'</td></tr>'; }).join('') +
+      h += state.reqs.length ? '<div class="tw"><table><thead><tr><th>Pedido</th><th>Categoria</th><th>Criado</th><th>Status</th><th>Ação</th></tr></thead><tbody>' +
+        state.reqs.map(function(r){
+          var canC = r.status==='open'||r.status==='awaiting_payment', canD = r.status==='open'||r.status==='cancelled';
+          return '<tr><td><b>'+esc(r.title)+'</b></td><td>'+esc(r.categories&&r.categories.name||'')+'</td><td class="num">'+esc(when(r.created_at))+'</td><td>'+pill(STATUS_REQ,r.status)+'</td><td><div class="acts">'+(canC?'<button class="btn ghost" data-reqc="'+esc(r.id)+'" data-t="'+escA(r.title)+'">Cancelar</button>':'')+(canD?'<button class="btn ghost" style="color:var(--err)" data-reqd="'+esc(r.id)+'" data-t="'+escA(r.title)+'">Excluir</button>':'')+'</div></td></tr>'; }).join('') +
         '</tbody></table></div>' : empty('Nenhum pedido ainda','Quando os clientes pedirem serviços, eles aparecem aqui.');
     } else if(state.tab==='disputas'){
       h = '<h2>Disputas</h2><p class="sub">Enquanto a disputa estiver aberta, o valor fica retido e a confirmação automática não roda.</p>';
@@ -608,6 +617,18 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
         b.disabled=true; run(api.adoptReg(b.getAttribute('data-adoptreg')), 'Região criada e atribuída');
       });
     });
+    Array.prototype.forEach.call(v.querySelectorAll('[data-reqc]'), function(b){
+      b.addEventListener('click', function(){
+        if(!window.confirm('Cancelar o pedido "'+b.getAttribute('data-t')+'"? Ele sai da lista de abertos e os profissionais deixam de vê-lo.')) return;
+        b.disabled=true; run(api.cancelReq(b.getAttribute('data-reqc')), 'Pedido cancelado');
+      });
+    });
+    Array.prototype.forEach.call(v.querySelectorAll('[data-reqd]'), function(b){
+      b.addEventListener('click', function(){
+        if(!window.confirm('EXCLUIR o pedido "'+b.getAttribute('data-t')+'"? Somem também as propostas e mensagens dele. Isso não pode ser desfeito. (Para só tirar da lista, prefira Cancelar.)')) return;
+        b.disabled=true; run(api.deleteReq(b.getAttribute('data-reqd')), 'Pedido excluído');
+      });
+    });
     Array.prototype.forEach.call(v.querySelectorAll('[data-delurl]'), function(b){
       b.addEventListener('click', function(){
         if(!window.confirm(b.getAttribute('data-ask'))) return;
@@ -622,7 +643,8 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       });
     });
     Array.prototype.forEach.call(v.querySelectorAll('[data-doc]'), function(b){
-      b.addEventListener('click', function(){
+      b.addEventListener('click', function(ev){
+        ev.preventDefault();
         var w = window.open('', '_blank');
         api.docUrl(b.getAttribute('data-doc')).then(function(u){ if(w){ w.location = u; } }).catch(function(e){ if(w) w.close(); toast(e.message||'Não foi possível abrir o documento.', true); });
       });
@@ -668,6 +690,21 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
   if(LIVE){ api.init().then(function(){ return api.resume(); }).then(function(u){ if(!u){ renderLogin(); return; } state.user=u; return api.load().then(renderApp); }).catch(function(e){ renderLogin(e.message); }); }
   else { renderLogin(); }
 })();
+/* Foto em tamanho maior: clique em qualquer imagem com data-zoom (igual ao SpeakerConnect) */
+document.addEventListener("click", function (ev) {
+  var im = ev.target.closest && ev.target.closest("[data-zoom]"); if (!im) return;
+  ev.preventDefault();
+  var ov = document.createElement("div");
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Foto ampliada");
+  ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(10,10,30,.85);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out";
+  var big = document.createElement("img"); big.src = im.getAttribute("data-zoom"); big.alt = im.alt || "";
+  big.style.cssText = "max-width:min(92vw,720px);max-height:88vh;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#fff";
+  ov.appendChild(big);
+  var close = function () { ov.remove(); document.removeEventListener("keydown", esc); };
+  var esc = function (k) { if (k.key === "Escape") close(); };
+  ov.addEventListener("click", close); document.addEventListener("keydown", esc);
+  document.body.appendChild(ov);
+});
 </script>
 </body>
 </html>

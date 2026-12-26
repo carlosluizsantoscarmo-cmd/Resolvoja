@@ -138,6 +138,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     var av = d.avatar_path && api.pubUrl ? '<img src="'+esc(api.pubUrl(d.avatar_path))+'" alt="Foto de '+esc(d.name)+'" data-zoom="'+esc(api.pubUrl(d.avatar_path))+'" style="width:72px;height:72px;border-radius:50%;object-fit:cover;cursor:zoom-in">' : '';
     var ph = '';
     var html = '<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">'+av+'<div><h2 style="margin:0">'+esc(d.name)+'</h2><div style="color:#566080">'+(d.has_profile ? esc(PST2[d.status]||d.status||'') : 'Cadastro profissional não enviado')+'</div></div></div>'+
+      (d.avatar_path ? '<div id="avmod" style="margin:0 0 12px;padding:10px 12px;border:1px solid #D9DDEE;border-radius:12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Foto de perfil:</span><span class="pill '+(d.avatar_ok?'ok':'warn')+'" id="avpill">'+(d.avatar_ok?'Aprovada':'Oculta (em análise)')+'</span><button class="btn ghost" id="avbtn" data-ok="'+(d.avatar_ok?'0':'1')+'">'+(d.avatar_ok?'Ocultar':'Aprovar')+'</button><small style="color:#566080;flex-basis:100%">Só aparece para os clientes depois de aprovada. Oculte se mostrar telefone, e-mail ou redes sociais.</small></div>' : '')+
       '<table style="border-collapse:collapse;font-size:14px;width:100%">'+
       row('WhatsApp', esc(d.phone||'—'))+row('E-mail', esc(d.email||'—'))+row('Conta criada', esc(when(d.created_at)))+
       row('Experiência', d.years_exp!=null ? esc(d.years_exp)+' anos' : '—')+row('Serviços', cats)+row('Atende em', regs)+
@@ -153,6 +154,16 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
     Array.prototype.forEach.call(ov.querySelectorAll('[data-pdoc]'), function(db){
       db.addEventListener('click', function(ev){ ev.preventDefault(); var w = window.open('', '_blank'); api.docUrl(db.getAttribute('data-pdoc')).then(function(u){ if(w) w.location = u; }).catch(function(e){ if(w) w.close(); toast(e.message||'Não foi possível abrir o documento.', true); }); });
     });
+    (function(){
+      var ab = ov.querySelector('#avbtn'); if(!ab || !api.setAvatarOk) return;
+      ab.addEventListener('click', function(){
+        var ok = ab.getAttribute('data-ok')==='1'; ab.disabled = true;
+        api.setAvatarOk(d.id, ok).then(function(){
+          var pl = ov.querySelector('#avpill'); pl.className = 'pill '+(ok?'ok':'warn'); pl.textContent = ok?'Aprovada':'Oculta (em análise)';
+          ab.textContent = ok?'Ocultar':'Aprovar'; ab.setAttribute('data-ok', ok?'0':'1'); ab.disabled = false; d.avatar_ok = ok;
+        }).catch(function(e){ ab.disabled=false; toast(e.message||'Não foi possível salvar.', true); });
+      });
+    })();
     (function(){
       var box = ov.querySelector('#fotosmod'); if(!box || !api.proPhotos) return;
       function draw(){
@@ -343,6 +354,7 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
       authHeader:function(){ return sb.auth.getSession().then(function(ses){ return {Authorization:'Bearer '+(ses.data&&ses.data.session&&ses.data.session.access_token||'')}; }); },
       delRemote:function(url){ return api.authHeader().then(function(H){ return fetch(url,{method:'DELETE',headers:H}).then(function(r){ if(!r.ok) throw new Error('Não foi possível excluir.'); }); }); },
       proDetail:function(id){ return sb.rpc('admin_pro_detail',{p_id:id}).then(function(r){ if(r.error) throw new Error(r.error.message); return r.data; }); },
+      setAvatarOk:function(id,ok){ return sb.rpc('admin_set_avatar_ok',{p_pro:id,p_ok:ok}).then(need); },
       cancelReq:function(id){ return sb.rpc('admin_cancel_request',{p_request:id}).then(need); },
       deleteReq:function(id){ return sb.rpc('admin_delete_request',{p_request:id}).then(need); },
       proPhotos:function(id){ return sb.rpc('admin_pro_photos',{p_pro:id}).then(need); },

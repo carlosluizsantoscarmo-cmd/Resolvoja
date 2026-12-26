@@ -506,6 +506,15 @@ function avisoTexto(type, d, t) {
     if (!Number.isInteger(cents) || cents <= 0) return null;
     return { subject: `Sua proposta foi aceita: ${titulo}`, text: `Olá, ${nome(d.pro_name)}!\n\nO cliente aceitou sua proposta para "${titulo}" (${brl(cents)}).\n\nNossa equipe vai entrar em contato para combinar o pagamento e liberar o início do serviço. Fique de olho no WhatsApp e no app.${rodape}` };
   }
+  if (type === "pedido_novo_equipe") {
+    const msg = `Olá, ${nome(d.client_name)}! Aqui é do Resolvo Já. Vi seu pedido de ${titulo} e já estou avisando os profissionais da sua região. Se precisar de algo, é só falar!`;
+    return { subject: `Novo pedido de cliente: ${titulo}`, text: `Chegou um pedido novo no Resolvo Já.\n\nCliente: ${t(d.client_name, 60) || "(sem nome)"}\nServiço: ${titulo} (${t(d.category, 40)})\nLocal: ${t(d.bairro, 60)}, ${t(d.city, 60)}${d.target ? "\nDireto para: " + t(d.target, 60) : ""}\nAvisados: ${Number(d.avisados) || 0} profissional(is)\n${d.phone ? "\nChamar o cliente no WhatsApp: " + waLink(d.phone, msg) + "\n" : ""}\nVer na equipe: https://resolvoja.app.br/equipe/` };
+  }
+  if (type === "proposta_nova_equipe") {
+    const cents = Number(d.amount_cents);
+    if (!Number.isInteger(cents) || cents <= 0) return null;
+    return { subject: `Nova proposta: ${titulo} (${brl(cents)})`, text: `${t(d.pro_name, 60)} enviou uma proposta de ${brl(cents)} para o pedido "${titulo}" de ${t(d.client_name, 60)}.${d.eta ? "\nPrazo: " + t(d.eta, 80) : ""}\n\nVer na equipe: https://resolvoja.app.br/equipe/` };
+  }
   if (type === "pro_novo") {
     const nm = t(d.pro_name, 60) || "(sem nome)";
     const msg = `Olá, ${nome(d.pro_name)}! Aqui é do Resolvo Já. Recebemos seu cadastro de profissional e estamos conferindo. Já já te damos um retorno!`;

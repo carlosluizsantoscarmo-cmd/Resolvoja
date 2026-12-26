@@ -790,9 +790,9 @@
       '<label for="cat" style="margin-top:0">Tipo de serviço</label><select id="cat"><option value="">Escolha…</option>' + catGroups(cats).map(function (g) { return '<optgroup label="' + e(g.name) + '">' + g.items.map(function (x) { return '<option value="' + x.id + '">' + e(x.name) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select>" +
       '<label for="tit">Título curto</label><input id="tit" maxlength="80" placeholder="Ex.: Trocar chuveiro elétrico">' +
       '<label for="des">Descreva o serviço</label><textarea id="des" maxlength="1000" placeholder="O que precisa ser feito? Tem alguma urgência?"></textarea>' +
+      '<label for="cidsel">Cidade</label><select id="cidsel"><option value="">Escolha…</option>' + cityList.map(function (c2) { return '<option value="' + e(c2) + '"' + (c2 === "Serra" ? " selected" : "") + ">" + e(c2) + "</option>"; }).join("") + '<option value="__outra">Outra cidade…</option></select>' +
+      '<input id="cid" maxlength="60" autocomplete="address-level2" placeholder="Digite o nome da cidade" hidden style="margin-top:8px">' +
       '<label for="uf">Estado</label><select id="uf">' + UFS.map(function (u) { return '<option' + (u === "ES" ? " selected" : "") + ">" + u + "</option>"; }).join("") + "</select>" +
-      '<label for="cid">Cidade</label><input id="cid" maxlength="60" list="cidl" autocomplete="address-level2" placeholder="Ex.: Serra">' +
-      '<datalist id="cidl">' + cityList.map(function (c2) { return '<option value="' + e(c2) + '">'; }).join("") + "</datalist>" +
       '<label for="bai">Bairro</label><input id="bai" maxlength="60" autocomplete="off" placeholder="Ex.: Laranjeiras">' +
       '<p class="muted small" style="margin:6px 0 0">O endereço completo só é liberado ao profissional contratado.</p>' +
       '<label for="rua">Rua</label><input id="rua" maxlength="120" autocomplete="address-line1">' +
@@ -800,18 +800,32 @@
       '<label for="dat">Data desejada (opcional)</label><input id="dat" type="date">' +
       '<label for="slot">Horário</label><select id="slot"><option value="flexivel">Flexível</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select>' +
       '<div id="err"></div><button class="full" id="go" type="submit">Publicar pedido</button></form>', "home", topbar("Novo pedido", "#/"));
+    var CITY_UF = { "serra": "ES", "vitoria": "ES", "vila velha": "ES", "cariacica": "ES", "guarapari": "ES", "viana": "ES", "caucaia": "CE", "camboriu": "SC", "balneario camboriu": "SC", "brasilia": "DF", "belo horizonte": "MG", "niteroi": "RJ", "ourinhos": "SP", "sao paulo": "SP", "porto alegre": "RS", "rio de janeiro": "RJ", "salvador": "BA", "curitiba": "PR", "fortaleza": "CE", "recife": "PE", "goiania": "GO", "manaus": "AM", "belem": "PA" };
+    function cityKey(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+    function syncCity() {
+      var other = $("cidsel").value === "__outra";
+      $("cid").hidden = !other;
+      var v = other ? $("cid").value : $("cidsel").value, uf = CITY_UF[cityKey(v)];
+      if (uf) $("uf").value = uf;
+    }
+    $("cidsel").onchange = function () { syncCity(); if ($("cidsel").value === "__outra") $("cid").focus(); };
+    $("cid").oninput = syncCity;
+    syncCity();
     $("dat").min = new Date().toISOString().slice(0, 10);
     if (preCat) $("cat").value = preCat;
     if (preTit) $("tit").value = preTit;
     $("f").onsubmit = async function (ev) {
       ev.preventDefault();
       function bad(m) { $("err").innerHTML = '<div class="banner err" role="alert">' + e(m) + "</div>"; }
-      var cat = Number($("cat").value), cid = $("cid").value.trim(), bai = $("bai").value.trim();
+      var cat = Number($("cat").value), cid = ($("cidsel").value === "__outra" ? $("cid").value : $("cidsel").value).trim().replace(/\s+/g, " "), bai = $("bai").value.trim();
+      if ($("cidsel").value === "__outra") cid = cid.toLowerCase().replace(/(^|\s)(\S)/g, function (m, a1, b1) { return a1 + b1.toUpperCase(); }).replace(/\s(Da|De|Do|Das|Dos)(?=\s)/g, function (m) { return m.toLowerCase(); });
       var tit = $("tit").value.trim(), des = $("des").value.trim(), rua = $("rua").value.trim();
       if (!cat) return bad("Escolha o tipo de serviço.");
       if (tit.length < 4) return bad("Escreva um título (mínimo de 4 letras).");
       if (des.length < 10) return bad("Descreva melhor o serviço.");
-      if (cid.length < 2) return bad("Informe a cidade.");
+      if (cid.length < 2) return bad("Escolha ou digite a cidade.");
+      var ufDaCidade = CITY_UF[cityKey(cid)];
+      if (ufDaCidade && ufDaCidade !== $("uf").value) return bad(cid + " fica em " + ufDaCidade + ". Confira o estado.");
       if (bai.length < 2) return bad("Informe o bairro.");
       if (rua.length < 3) return bad("Informe a rua.");
       $("go").disabled = true;

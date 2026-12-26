@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="/app/app-config.js"></script>
 <script src="/captcha.js"></script>
+<script src="/ptr.js"></script>
 <script>
 /* Para usar com dados reais, preencha as duas linhas abaixo (Supabase > Project Settings > API).
    A chave "anon" pode ficar aqui: quem manda é a segurança por linha do banco. NUNCA coloque a chave service_role. */
@@ -687,6 +688,8 @@ select,input,textarea{font:500 15px var(--f-body);color:var(--text);background:v
   }
 
   /* ---------------------------------------------------------- início */
+  // puxar para atualizar (ptr.js): recarrega os dados e continua na mesma aba
+  window.rjRefresh = function(){ if(!state.user) return Promise.resolve(); return api.load().then(renderApp); };
   if(LIVE){ api.init().then(function(){ return api.resume(); }).then(function(u){ if(!u){ renderLogin(); return; } state.user=u; return api.load().then(renderApp); }).catch(function(e){ renderLogin(e.message); }); }
   else { renderLogin(); }
 })();
